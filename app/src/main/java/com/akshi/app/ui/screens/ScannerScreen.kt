@@ -2,7 +2,7 @@ package com.akshi.app.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.util.Size
+import android.util.Size as CameraSize
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -143,7 +143,7 @@ private fun CameraPreview(vm: ScannerViewModel, torch: Boolean) {
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
                 val selector = ResolutionSelector.Builder()
                     .setResolutionStrategy(
-                        ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+                        ResolutionStrategy(CameraSize(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
                     ).build()
                 val analysis = ImageAnalysis.Builder()
                     .setResolutionSelector(selector)
