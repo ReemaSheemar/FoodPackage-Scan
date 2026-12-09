@@ -1,0 +1,66 @@
+name: Build Akshi APK
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  checks: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and test
+        id: build
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee build.log
+
+      - name: Report build errors as annotations
+        if: failure()
+        run: |
+          # Kotlin compiler errors: "e: file:///path/File.kt:12:5 message"
+          grep -E '^e: ' build.log | head -60 | while IFS= read -r line; do
+            f=$(echo "$line" | sed -E 's#^e: (file://)?([^:]+):([0-9]+):([0-9]+) (.*)#\2#')
+            l=$(echo "$line" | sed -E 's#^e: (file://)?([^:]+):([0-9]+):([0-9]+) (.*)#\3#')
+            m=$(echo "$line" | sed -E 's#^e: (file://)?([^:]+):([0-9]+):([0-9]+) (.*)#\5#')
+            f=${f#"$GITHUB_WORKSPACE/"}
+            echo "::error file=$f,line=$l::$m"
+          done
+          # Other Gradle failures
+          grep -A12 'What went wrong' build.log | head -40 | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error::$line"
+          done
+          grep -E 'error:|ERROR:|AAPT' build.log | head -30 | while IFS= read -r line; do
+            echo "::error::$line"
+          done
+          grep -E 'FAILED|tests completed' build.log | head -20 | while IFS= read -r line; do
+            echo "::error::$line"
+          done
+
+      - name: Publish the APK for phone testing
+        if: success() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Akshi.apk
+          gh release delete akshi-latest --cleanup-tag -y || true
+          gh release create akshi-latest Akshi.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Akshi test build ${GITHUB_RUN_NUMBER}" \
+            --notes "Latest test build from branch ${GITHUB_REF_NAME} (commit ${GITHUB_SHA::7}). Open this page on your Android phone, tap Akshi.apk to download, then open it to install."

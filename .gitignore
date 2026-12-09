@@ -33,3 +33,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Shared debug key so every test APK installs over the previous one (not a secret)
+!app/signing/akshi-shared-debug.keystore
