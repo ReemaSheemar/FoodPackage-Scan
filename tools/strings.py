@@ -284,6 +284,8 @@ S = {
 "settings_tap_prompt": ("Settings.", "सेटिंग।", "ਸੈਟਿੰਗਾਂ।"),
 "turn_on_q": ("Turn %1$s on?", "%1$s चालू करें?", "%1$s ਚਾਲੂ ਕਰੀਏ?"),
 "sign_in_label": ("Sign in", "साइन इन", "ਸਾਈਨ ਇਨ"),
+"allergen_say_again": ("I didn't catch that. Please say the allergen again, clearly and a little slowly.", "मैं समझ नहीं पाया। कृपया एलर्जी का नाम फिर से, साफ़ और थोड़ा धीरे बोलिए।", "ਮੈਂ ਸਮਝ ਨਹੀਂ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਐਲਰਜੀ ਦਾ ਨਾਮ ਫਿਰ ਤੋਂ, ਸਾਫ਼ ਅਤੇ ਥੋੜ੍ਹਾ ਹੌਲੀ ਬੋਲੋ।"),
+"allergen_heard_q": ("I heard %1$s. Is that right?", "मैंने सुना %1$s। क्या यह सही है?", "ਮੈਂ ਸੁਣਿਆ %1$s। ਕੀ ਇਹ ਸਹੀ ਹੈ?"),
 }
 import os, re
 def esc(s):

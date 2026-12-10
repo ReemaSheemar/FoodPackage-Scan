@@ -95,6 +95,33 @@ class Listener(private val context: Context) {
      * The sheet stays open after this returns, so the next question can reuse it;
      * call [hide] when the conversation is over.
      */
+    /** How hard to listen. Allergen names get the strongest settings. */
+    private data class Tuning(
+        val allResults: Boolean = false,
+        val bias: List<String> = emptyList(),
+        val onlineFirst: Boolean = false,
+        val pauseMs: Long = 1500L,
+    )
+
+    private var tuning = Tuning()
+
+    /**
+     * Listens for specific words (allergen names): Google's online recogniser first when there is
+     * internet (it is the most accurate), a hint list of the expected words on Android 13+, a longer
+     * pause so a list can be said slowly, and every alternative the recogniser offers is returned
+     * (joined with " | ") so a word in the 2nd or 3rd guess still counts.
+     */
+    suspend fun listenForWords(locale: Locale, hint: String, words: List<String>): String? {
+        tuning = Tuning(allResults = true, bias = words, onlineFirst = true, pauseMs = 2500L)
+        return try { listen(locale, hint) } finally { tuning = Tuning() }
+    }
+
+    private fun online(): Boolean = runCatching {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }.getOrDefault(false)
+
     suspend fun listen(locale: Locale, hint: String, choices: List<String> = emptyList()): String? =
         withContext(Dispatchers.Main) {
             _ui.value = ListenUi(active = true, step = ListenStep.IDLE, hint = hint, choices = choices)
@@ -152,7 +179,11 @@ class Listener(private val context: Context) {
             }
             if (systemDialog != null) add(Way.SYSTEM_DIALOG)
         }
-        val ordered = workingWay?.takeIf { it in ways }?.let { w -> listOf(w) + ways.filter { it != w } } ?: ways
+        val ordered = if (tuning.onlineFirst && Way.DEFAULT_ONLINE in ways && online()) {
+            listOf(Way.DEFAULT_ONLINE) + ways.filter { it != Way.DEFAULT_ONLINE }
+        } else {
+            workingWay?.takeIf { it in ways }?.let { w -> listOf(w) + ways.filter { it != w } } ?: ways
+        }
         lastFailed = false
         var lastCode = -1
         for ((i, way) in ordered.withIndex()) {
@@ -234,7 +265,8 @@ class Listener(private val context: Context) {
                 done(if (silence) Outcome.Silence else Outcome.Failed(error))
             }
             override fun onResults(results: Bundle?) {
-                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                val all = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().filter { it.isNotBlank() }
+                val text = if (tuning.allResults && all.size > 1) all.joinToString(" | ") else all.firstOrNull()
                 when {
                     !text.isNullOrBlank() -> done(Outcome.Heard(text))
                     ready && heardSpeech -> done(Outcome.Silence)
@@ -255,11 +287,14 @@ class Listener(private val context: Context) {
             }
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, way == Way.ON_DEVICE || way == Way.DEFAULT_OFFLINE)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            if (tuning.bias.isNotEmpty() && Build.VERSION.SDK_INT >= 33) {
+                putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(tuning.bias.take(100)))
+            }
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
             // Give people time to think before answering.
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, tuning.pauseMs)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, tuning.pauseMs)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 6000L)
         }
         cont.invokeOnCancellation {

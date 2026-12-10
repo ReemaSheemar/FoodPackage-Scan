@@ -330,15 +330,32 @@ private fun AllergenStep(next: () -> Unit) {
     }
 }
 
-/** Listens once for allergen names; if nothing is understood, reads the list and a tap picks one. */
+/**
+ * Listens for allergen names (Reem: "make the recorder strong"): up to 3 tries, the strongest
+ * listening settings, the 2nd try also in English (people often say "peanuts" or "milk" in English),
+ * and every guess the recogniser makes is checked. Only if all 3 fail does Akshi read the list.
+ */
 suspend fun com.akshi.app.AppContainer.pickAllergens(exclude: Set<String> = emptySet()): Set<String> {
     if (canListen()) {
-        listener.show(text(R.string.hint_allergens))
-        speaker.speak(text(R.string.allergens_say_now) + " " + text(R.string.speak_now))
-        val heard = listener.listen(currentLanguage().locale, text(R.string.hint_allergens))
-        listener.hide()
-        val found = Allergens.fromSpeech(heard ?: "") - exclude
-        if (found.isNotEmpty()) return found
+        val words = Allergens.all.flatMap { it.keywords }.filter { it.length > 2 }
+        val lang = currentLanguage().locale
+        val english = java.util.Locale("en", "IN")
+        for (attempt in 0 until 3) {
+            listener.show(text(R.string.hint_allergens))
+            speaker.speak(
+                (if (attempt == 0) text(R.string.allergens_say_now) else text(R.string.allergen_say_again)) +
+                    " " + text(R.string.speak_now)
+            )
+            val locale = if (attempt == 1 && lang.language != "en") english else lang
+            val heard = listener.listenForWords(locale, text(R.string.hint_allergens), words)
+            listener.hide()
+            val found = Allergens.fromSpeech(heard ?: "") - exclude
+            if (found.isNotEmpty()) {
+                // Read back what was understood; tap = right, wait = try again.
+                val names = found.joinToString(", ") { text(allergenLabel(it)) }
+                if (askYesNo(text(R.string.allergen_heard_q, names))) return found
+            }
+        }
     }
     speaker.speak(text(R.string.allergens_pick))
     val options = Allergens.all.filter { it.id !in exclude }.map { VoiceOption(it.id, text(allergenLabel(it.id)), emptyList()) }

@@ -252,4 +252,6 @@
     <string name="settings_tap_prompt">ਸੈਟਿੰਗਾਂ।</string>
     <string name="turn_on_q">%1$s ਚਾਲੂ ਕਰੀਏ?</string>
     <string name="sign_in_label">ਸਾਈਨ ਇਨ</string>
+    <string name="allergen_say_again">ਮੈਂ ਸਮਝ ਨਹੀਂ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਐਲਰਜੀ ਦਾ ਨਾਮ ਫਿਰ ਤੋਂ, ਸਾਫ਼ ਅਤੇ ਥੋੜ੍ਹਾ ਹੌਲੀ ਬੋਲੋ।</string>
+    <string name="allergen_heard_q">ਮੈਂ ਸੁਣਿਆ %1$s। ਕੀ ਇਹ ਸਹੀ ਹੈ?</string>
 </resources>

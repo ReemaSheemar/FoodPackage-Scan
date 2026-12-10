@@ -18,49 +18,49 @@ object Allergens {
         Allergen(
             "peanut", setOf("en:peanuts"),
             listOf("peanut", "peanuts", "groundnut", "groundnuts", "arachis", "moongphali", "mungfali",
-                "मूंगफली", "मूँगफली", "ਮੂੰਗਫਲੀ"),
+                "मूंगफली", "मूँगफली", "मुंगफली", "मूंगफली", "पीनट", "पीनट्स", "ਮੂੰਗਫਲੀ", "ਮੂੰਗਫਲੀਆਂ", "ਪੀਨਟ", "ਪੀਨਟਸ", "moongfali", "mungphali"),
         ),
         Allergen(
             "tree_nuts", setOf("en:nuts"),
             listOf("tree nut", "tree nuts", "nuts", "almond", "almonds", "cashew", "cashews", "walnut", "walnuts",
                 "pistachio", "pistachios", "hazelnut", "hazelnuts", "pecan", "pecans", "macadamia", "brazil nut",
                 "badam", "kaju", "akhrot", "pista",
-                "बादाम", "काजू", "अखरोट", "पिस्ता", "मेवा", "ਬਦਾਮ", "ਬਾਦਾਮ", "ਕਾਜੂ", "ਅਖਰੋਟ", "ਪਿਸਤਾ"),
+                "बादाम", "काजू", "अखरोट", "पिस्ता", "मेवा", "ड्राई फ्रूट", "ਬਦਾਮ", "ਬਾਦਾਮ", "ਕਾਜੂ", "ਅਖਰੋਟ", "ਪਿਸਤਾ", "ਡ੍ਰਾਈ ਫਰੂਟ", "dry fruit", "dry fruits"),
         ),
         Allergen(
             "milk", setOf("en:milk"),
             listOf("milk", "milk solids", "butter", "cream", "cheese", "whey", "casein", "caseinate", "lactose",
                 "ghee", "paneer", "curd", "yoghurt", "yogurt", "khoya", "khoa", "dairy", "buttermilk", "dahi",
                 "doodh", "dudh",
-                "दूध", "घी", "मक्खन", "पनीर", "दही", "खोया", "मलाई", "ਦੁੱਧ", "ਦੁਧ", "ਘਿਓ", "ਘੀ", "ਮੱਖਣ", "ਪਨੀਰ", "ਦਹੀਂ", "ਖੋਆ"),
+                "दूध", "घी", "मक्खन", "पनीर", "दही", "खोया", "मलाई", "मिल्क", "डेयरी", "लैक्टोज़", "लैक्टोज", "ਦੁੱਧ", "ਦੁਧ", "ਘਿਓ", "ਘੀ", "ਮੱਖਣ", "ਪਨੀਰ", "ਦਹੀਂ", "ਖੋਆ", "ਮਿਲਕ", "ਡੇਅਰੀ", "lactose intolerant"),
         ),
         Allergen(
             "egg", setOf("en:eggs"),
-            listOf("egg", "eggs", "albumen", "albumin", "egg yolk", "anda", "अंडा", "अंडे", "अण्डा", "ਅੰਡਾ", "ਅੰਡੇ"),
+            listOf("egg", "eggs", "albumen", "albumin", "egg yolk", "anda", "ande", "अंडा", "अंडे", "अण्डा", "अंडों", "एग", "एग्स", "ਅੰਡਾ", "ਅੰਡੇ", "ਅੰਡਿਆਂ", "ਐਗ", "ਐੱਗ"),
         ),
         Allergen(
             "gluten", setOf("en:gluten"),
             listOf("gluten", "wheat", "wheat flour", "barley", "rye", "oats", "spelt", "maida", "atta", "semolina",
                 "sooji", "suji", "rava", "malt", "gehun", "gehu",
-                "गेहूं", "गेहूँ", "मैदा", "आटा", "सूजी", "जौ", "ਕਣਕ", "ਮੈਦਾ", "ਆਟਾ", "ਸੂਜੀ", "ਜੌਂ"),
+                "गेहूं", "गेहूँ", "गेहू", "मैदा", "आटा", "सूजी", "जौ", "ग्लूटेन", "ग्लूटन", "व्हीट", "ਕਣਕ", "ਮੈਦਾ", "ਆਟਾ", "ਸੂਜੀ", "ਜੌਂ", "ਗਲੂਟਨ", "ਗਲੂਟੇਨ", "ਵ੍ਹੀਟ", "kanak"),
         ),
         Allergen(
             "soy", setOf("en:soybeans"),
             listOf("soy", "soya", "soybean", "soybeans", "soyabean", "soy lecithin", "soya lecithin", "tofu",
-                "सोया", "सोयाबीन", "ਸੋਇਆ", "ਸੋਯਾ"),
+                "सोया", "सोयाबीन", "सोय", "ਸੋਇਆ", "ਸੋਯਾ", "ਸੋਇਆਬੀਨ"),
         ),
         Allergen(
             "sesame", setOf("en:sesame-seeds"),
-            listOf("sesame", "til", "gingelly", "तिल", "ਤਿਲ"),
+            listOf("sesame", "til", "gingelly", "तिल", "सेसमी", "ਤਿਲ", "ਸੇਸਮੀ"),
         ),
         Allergen(
             "fish", setOf("en:fish"),
-            listOf("fish", "anchovy", "anchovies", "tuna", "salmon", "sardine", "machhli", "मछली", "ਮੱਛੀ"),
+            listOf("fish", "anchovy", "anchovies", "tuna", "salmon", "sardine", "machhli", "machli", "macchi", "मछली", "फिश", "ਮੱਛੀ", "ਮਛੀ", "ਫਿਸ਼"),
         ),
         Allergen(
             "crustaceans", setOf("en:crustaceans"),
             listOf("shrimp", "shrimps", "prawn", "prawns", "crab", "lobster", "crustacean", "crustaceans", "jhinga",
-                "झींगा", "केकड़ा", "ਝੀਂਗਾ", "ਕੇਕੜਾ"),
+                "झींगा", "केकड़ा", "प्रॉन", "प्रॉन्स", "श्रिम्प", "शेलफ़िश", "शेलफिश", "ਝੀਂਗਾ", "ਕੇਕੜਾ", "ਪ੍ਰੌਨ", "ਸ਼ੈੱਲਫਿਸ਼", "shellfish", "sea food", "seafood"),
         ),
         Allergen(
             "molluscs", setOf("en:molluscs"),
@@ -68,7 +68,7 @@ object Allergens {
         ),
         Allergen(
             "mustard", setOf("en:mustard"),
-            listOf("mustard", "rai", "sarson", "सरसों", "राई", "ਸਰ੍ਹੋਂ", "ਸਰੋਂ", "ਰਾਈ"),
+            listOf("mustard", "rai", "sarson", "सरसों", "राई", "मस्टर्ड", "ਸਰ੍ਹੋਂ", "ਸਰੋਂ", "ਰਾਈ", "ਮਸਟਰਡ"),
         ),
         Allergen("celery", setOf("en:celery"), listOf("celery", "celeriac", "अजमोद", "ਸੈਲਰੀ")),
         Allergen(

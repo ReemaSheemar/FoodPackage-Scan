@@ -252,4 +252,6 @@
     <string name="settings_tap_prompt">Settings.</string>
     <string name="turn_on_q">Turn %1$s on?</string>
     <string name="sign_in_label">Sign in</string>
+    <string name="allergen_say_again">I didn\'t catch that. Please say the allergen again, clearly and a little slowly.</string>
+    <string name="allergen_heard_q">I heard %1$s. Is that right?</string>
 </resources>
