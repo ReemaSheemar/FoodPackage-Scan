@@ -154,6 +154,8 @@
     <string name="update_done">हो गया। %1$d प्रोडक्ट अपडेट हुए, इस फ़ोन पर %2$d हैं।</string>
     <string name="help">मदद</string>
     <string name="help_replay">अक्षि कैसे इस्तेमाल करें</string>
+    <string name="voice_no_permission">अक्षि के लिए माइक्रोफ़ोन बंद है। फ़ोन की सेटिंग में ऐप्स, अक्षि, अनुमतियाँ में जाकर इसे चालू करें। तब तक हाँ और नहीं बटन इस्तेमाल करें।</string>
+    <string name="voice_unavailable">इस फ़ोन पर आवाज़ से जवाब शुरू नहीं हो पाया। स्क्रीन के नीचे हाँ और नहीं बटन इस्तेमाल करें।</string>
     <string name="allergen_peanut">मूंगफली</string>
     <string name="allergen_tree_nuts">मेवे</string>
     <string name="allergen_milk">दूध</string>

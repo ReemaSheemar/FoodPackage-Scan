@@ -60,25 +60,103 @@ class Listener(private val context: Context) {
                         tapAnswer = { if (cont.isActive) cont.resume(it) }
                     }
                 }
-                recogniseOnce(locale)
+                // Give the end of the spoken question a moment, so the mic does not hear it.
+                kotlinx.coroutines.delay(300)
+                lastFailed = false
+                val heard = recognise(locale)
+                if (heard == null && lastFailed && choices.isNotEmpty()) {
+                    // Voice failed: keep the sheet up so the Yes/No buttons can answer.
+                    _ui.value = _ui.value.copy(step = ListenStep.IDLE, level = 0f)
+                    kotlinx.coroutines.withTimeoutOrNull(20000) {
+                        suspendCancellableCoroutine<String?> { cont ->
+                            tapAnswer = { if (cont.isActive) cont.resume(it) }
+                        }
+                    }
+                } else heard
             } finally {
                 tapAnswer = null
                 _ui.value = ListenUi(active = false)
             }
         }
 
-    private suspend fun recogniseOnce(locale: Locale): String? = suspendCancellableCoroutine { cont ->
-        val sr = createRecognizer()
+    /** Why listening could not work, so the app can say it out loud instead of failing silently. */
+    enum class Problem { NO_PERMISSION, UNAVAILABLE }
+    var onProblem: ((Problem) -> Unit)? = null
+
+    private sealed interface Outcome {
+        data class Heard(val text: String) : Outcome
+        data object Silence : Outcome           // the user said nothing (or nothing matched)
+        data class Failed(val code: Int) : Outcome
+    }
+
+    private data class Attempt(val onDevice: Boolean, val preferOffline: Boolean, val withLanguage: Boolean)
+
+    /**
+     * Tries the phone's recognisers in order until one works:
+     * on-device first (fully offline), then the phone's default recogniser preferring offline,
+     * then the default recogniser allowing the network, then without forcing a language.
+     * On-device recognition often fails at once on Android 13+ when the language pack is not
+     * downloaded (e.g. en-IN or hi-IN), which is why one recogniser alone is not enough.
+     */
+    private suspend fun recognise(locale: Locale): String? {
+        val attempts = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
+            ) add(Attempt(onDevice = true, preferOffline = true, withLanguage = true))
+            add(Attempt(onDevice = false, preferOffline = true, withLanguage = true))
+            add(Attempt(onDevice = false, preferOffline = false, withLanguage = true))
+            add(Attempt(onDevice = false, preferOffline = false, withLanguage = false))
+        }
+        val ordered = workingAttempt?.let { w -> listOf(w) + attempts.filter { it != w } } ?: attempts
+        var lastCode = -1
+        for ((index, attempt) in ordered.withIndex()) {
+            if (index > 0) kotlinx.coroutines.delay(250)
+            when (val o = recogniseOnce(locale, attempt)) {
+                is Outcome.Heard -> { workingAttempt = attempt; return o.text }
+                Outcome.Silence -> return null
+                is Outcome.Failed -> {
+                    lastCode = o.code
+                    if (o.code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) break
+                }
+            }
+        }
+        lastFailed = true
+        onProblem?.invoke(
+            if (lastCode == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) Problem.NO_PERMISSION else Problem.UNAVAILABLE
+        )
+        return null
+    }
+
+    private var lastFailed = false
+
+    /** The recogniser that worked last time is tried first next time. */
+    private var workingAttempt: Attempt? = null
+
+    private suspend fun recogniseOnce(locale: Locale, attempt: Attempt): Outcome = suspendCancellableCoroutine { cont ->
+        val sr = runCatching {
+            if (attempt.onDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            } else {
+                SpeechRecognizer.createSpeechRecognizer(context)
+            }
+        }.getOrNull()
+        if (sr == null) {
+            cont.resume(Outcome.Failed(SpeechRecognizer.ERROR_CLIENT)); return@suspendCancellableCoroutine
+        }
         recognizer = sr
-        fun done(result: String?) {
+        var heardSpeech = false
+        fun done(result: Outcome) {
             if (cont.isActive) cont.resume(result)
             runCatching { sr.destroy() }
             if (recognizer === sr) recognizer = null
         }
-        tapAnswer = { text -> runCatching { sr.cancel() }; done(text) }
+        tapAnswer = { text -> runCatching { sr.cancel() }; done(Outcome.Heard(text)) }
         sr.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onReadyForSpeech(params: Bundle?) {
+                _ui.value = _ui.value.copy(step = ListenStep.IDLE)
+            }
             override fun onBeginningOfSpeech() {
+                heardSpeech = true
                 _ui.value = _ui.value.copy(step = ListenStep.WRITING)
             }
             override fun onRmsChanged(rmsdB: Float) {
@@ -89,11 +167,19 @@ class Listener(private val context: Context) {
             override fun onEndOfSpeech() {
                 _ui.value = _ui.value.copy(step = ListenStep.HEARD)
             }
-            override fun onError(error: Int) { done(null) }
+            override fun onError(error: Int) {
+                val silence = error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
+                    (error == SpeechRecognizer.ERROR_NO_MATCH && (heardSpeech || !attempt.onDevice))
+                done(if (silence) Outcome.Silence else Outcome.Failed(error))
+            }
             override fun onResults(results: Bundle?) {
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (!text.isNullOrBlank()) _ui.value = _ui.value.copy(step = ListenStep.HEARD, words = text)
-                done(text)
+                if (!text.isNullOrBlank()) {
+                    _ui.value = _ui.value.copy(step = ListenStep.HEARD, words = text)
+                    done(Outcome.Heard(text))
+                } else {
+                    done(if (heardSpeech || !attempt.onDevice) Outcome.Silence else Outcome.Failed(SpeechRecognizer.ERROR_NO_MATCH))
+                }
             }
             override fun onPartialResults(partialResults: Bundle?) {
                 val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
@@ -103,25 +189,19 @@ class Listener(private val context: Context) {
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale.toLanguageTag())
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            if (attempt.withLanguage) {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale.toLanguageTag())
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, locale.toLanguageTag())
+            }
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, attempt.preferOffline)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
         }
         cont.invokeOnCancellation {
             runCatching { sr.cancel(); sr.destroy() }
         }
-        runCatching { sr.startListening(intent) }.onFailure { done(null) }
-    }
-
-    private fun createRecognizer(): SpeechRecognizer {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        ) {
-            return SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        }
-        return SpeechRecognizer.createSpeechRecognizer(context)
+        runCatching { sr.startListening(intent) }.onFailure { done(Outcome.Failed(SpeechRecognizer.ERROR_CLIENT)) }
     }
 
     fun cancel() {

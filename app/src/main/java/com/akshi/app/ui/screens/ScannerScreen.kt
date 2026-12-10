@@ -77,6 +77,15 @@ fun ScannerScreen(vm: ScannerViewModel, onMenu: () -> Unit, onNeedPermission: ()
         return
     }
 
+    // Voice answers need the microphone. Ask again here if it was skipped or denied in onboarding.
+    val micLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
     LaunchedEffect(vm) { vm.openMenu.collect { onMenu() } }
     LifecycleResumeEffect(vm) {
         vm.onShown()

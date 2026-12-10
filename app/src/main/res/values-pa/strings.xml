@@ -154,6 +154,8 @@
     <string name="update_done">ਹੋ ਗਿਆ। %1$d ਪ੍ਰੋਡਕਟ ਅੱਪਡੇਟ ਹੋਏ, ਇਸ ਫ਼ੋਨ ਉੱਤੇ %2$d ਹਨ।</string>
     <string name="help">ਮਦਦ</string>
     <string name="help_replay">ਅਕਸ਼ੀ ਕਿਵੇਂ ਵਰਤੀਏ</string>
+    <string name="voice_no_permission">ਅਕਸ਼ੀ ਲਈ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਬੰਦ ਹੈ। ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਐਪਾਂ, ਅਕਸ਼ੀ, ਇਜਾਜ਼ਤਾਂ ਵਿੱਚ ਜਾ ਕੇ ਇਸ ਨੂੰ ਚਾਲੂ ਕਰੋ। ਉਦੋਂ ਤੱਕ ਹਾਂ ਅਤੇ ਨਹੀਂ ਬਟਨ ਵਰਤੋ।</string>
+    <string name="voice_unavailable">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਆਵਾਜ਼ ਨਾਲ ਜਵਾਬ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਸਕ੍ਰੀਨ ਦੇ ਹੇਠਾਂ ਹਾਂ ਅਤੇ ਨਹੀਂ ਬਟਨ ਵਰਤੋ।</string>
     <string name="allergen_peanut">ਮੂੰਗਫਲੀ</string>
     <string name="allergen_tree_nuts">ਮੇਵੇ</string>
     <string name="allergen_milk">ਦੁੱਧ</string>

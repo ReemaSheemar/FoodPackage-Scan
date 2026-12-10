@@ -46,6 +46,17 @@ class AppContainer(val app: Application) {
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     fun start() {
+        var problemsSpoken = 0
+        listener.onProblem = { problem ->
+            haptics.problem()
+            if (problemsSpoken++ < 3) speaker.say(
+                text(
+                    if (problem == Listener.Problem.NO_PERMISSION) R.string.voice_no_permission
+                    else R.string.voice_unavailable
+                ),
+                interrupt = false,
+            )
+        }
         scope.launch { products.seedIfEmpty() }
         scope.launch {
             settingsRepo.settings.collect { s ->

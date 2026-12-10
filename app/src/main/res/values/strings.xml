@@ -154,6 +154,8 @@
     <string name="update_done">Done. %1$d products updated, %2$d on this phone.</string>
     <string name="help">Help</string>
     <string name="help_replay">How to use Akshi</string>
+    <string name="voice_no_permission">The microphone is off for Akshi. Turn it on in your phone settings, under Apps, Akshi, Permissions. Until then, use the Yes and No buttons.</string>
+    <string name="voice_unavailable">I couldn\'t start voice input on this phone. Use the Yes and No buttons at the bottom of the screen.</string>
     <string name="allergen_peanut">Peanuts</string>
     <string name="allergen_tree_nuts">Tree nuts</string>
     <string name="allergen_milk">Milk</string>
