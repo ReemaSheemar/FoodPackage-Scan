@@ -26,6 +26,7 @@ suspend fun AppContainer.askChoice(
     showButtons: Boolean = false,
     retries: Int = 1,
 ): VoiceOption? {
+    if (canListen()) listener.show(hint, if (showButtons) options.map { it.label } else emptyList())
     speaker.speak(prompt)
     if (!canListen()) return null
     for (attempt in 0..retries) {
@@ -43,6 +44,7 @@ suspend fun AppContainer.askChoice(
 suspend fun AppContainer.askYesNo(question: String): Boolean? {
     val yes = text(R.string.yes)
     val no = text(R.string.no)
+    listener.show(text(R.string.hint_yes_no), listOf(yes, no))
     speaker.speak(question)
     // Without a microphone the sheet's Yes/No buttons still answer.
     repeat(if (canListen()) 2 else 1) { attempt ->

@@ -31,7 +31,7 @@
     <string name="permission_camera">ਕੈਮਰਾ, ਪੈਕਟ ਵੇਖਣ ਲਈ</string>
     <string name="permission_mic">ਮਾਈਕ੍ਰੋਫ਼ੋਨ, ਹਾਂ ਜਾਂ ਨਹੀਂ ਸੁਣਨ ਲਈ</string>
     <string name="howto_title">ਸਕੈਨ ਕਿਵੇਂ ਕਰੀਏ</string>
-    <string name="howto_body">ਪੈਕਟ ਨੂੰ ਫ਼ੋਨ ਤੋਂ ਲਗਭਗ 20 ਸੈਂਟੀਮੀਟਰ ਦੂਰ ਫੜੋ। ਅਕਸ਼ੀ ਦੱਸੇਗਾ ਕਿੱਧਰ ਲੈ ਕੇ ਜਾਣਾ ਹੈ। ਬਾਰਕੋਡ ਮਿਲਦੇ ਹੀ ਫ਼ੋਨ ਵਾਈਬ੍ਰੇਟ ਕਰੇਗਾ ਅਤੇ ਪ੍ਰੋਡਕਟ ਪੜ੍ਹ ਕੇ ਸੁਣਾਏਗਾ।</string>
+    <string name="howto_body">ਪੈਕਟ ਨੂੰ ਫ਼ੋਨ ਤੋਂ ਲਗਭਗ 20 ਸੈਂਟੀਮੀਟਰ ਦੂਰ ਫੜੋ। ਅਕਸ਼ੀ ਦੱਸੇਗਾ ਕਿੱਧਰ ਲੈ ਕੇ ਜਾਣਾ ਹੈ, ਫਿਰ ਸਾਹਮਣੇ ਤੋਂ ਨਾਮ ਅਤੇ ਕੰਪਨੀ ਪੜ੍ਹੇਗਾ। ਪਿੱਛੇ ਵਾਲੇ ਪਾਸੇ ਤੋਂ ਐਲਰਜੀ ਅਤੇ ਸਮੱਗਰੀ ਵੀ ਪੜ੍ਹ ਸਕਦਾ ਹੈ।</string>
     <string name="howto_gestures">ਸਕੈਨਰ ਉੱਤੇ: ਦੁਬਾਰਾ ਸੁਣਨ ਲਈ ਟੈਪ ਕਰੋ, ਹੋਰ ਜਾਣਕਾਰੀ ਲਈ ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ, ਮੀਨੂ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ।</string>
     <string name="allergens_title">ਮੇਰੀ ਐਲਰਜੀ</string>
     <string name="allergens_onboarding_body">ਕੀ ਤੁਹਾਨੂੰ ਖਾਣੇ ਤੋਂ ਐਲਰਜੀ ਹੈ? ਹੁਣੇ ਦੱਸੋ, ਜਿਵੇਂ ਮੂੰਗਫਲੀ ਅਤੇ ਦੁੱਧ, ਜਾਂ ਨਹੀਂ ਬੋਲੋ।</string>
@@ -156,6 +156,18 @@
     <string name="help_replay">ਅਕਸ਼ੀ ਕਿਵੇਂ ਵਰਤੀਏ</string>
     <string name="voice_no_permission">ਅਕਸ਼ੀ ਲਈ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਬੰਦ ਹੈ। ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਐਪਾਂ, ਅਕਸ਼ੀ, ਇਜਾਜ਼ਤਾਂ ਵਿੱਚ ਜਾ ਕੇ ਇਸ ਨੂੰ ਚਾਲੂ ਕਰੋ। ਉਦੋਂ ਤੱਕ ਹਾਂ ਅਤੇ ਨਹੀਂ ਬਟਨ ਵਰਤੋ।</string>
     <string name="voice_unavailable">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਆਵਾਜ਼ ਨਾਲ ਜਵਾਬ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਸਕ੍ਰੀਨ ਦੇ ਹੇਠਾਂ ਹਾਂ ਅਤੇ ਨਹੀਂ ਬਟਨ ਵਰਤੋ।</string>
+    <string name="package_says">ਪੈਕਟ ਉੱਤੇ ਇਹ ਵੀ ਲਿਖਿਆ ਹੈ: %1$s।</string>
+    <string name="ask_back_side">ਕੀ ਤੁਸੀਂ ਪਿੱਛੇ ਵਾਲਾ ਪਾਸਾ ਵੀ ਸਕੈਨ ਕਰਨਾ ਚਾਹੋਗੇ?</string>
+    <string name="ask_front_side">ਕੀ ਤੁਸੀਂ ਸਾਹਮਣੇ ਵਾਲਾ ਪਾਸਾ ਵੀ ਸਕੈਨ ਕਰਨਾ ਚਾਹੋਗੇ?</string>
+    <string name="turn_to_back">ਪ੍ਰੋਡਕਟ ਨੂੰ ਪਿੱਛੇ ਵਾਲੇ ਪਾਸੇ ਘੁਮਾਓ ਅਤੇ ਫ਼ੋਨ ਤੋਂ ਲਗਭਗ 20 ਸੈਂਟੀਮੀਟਰ ਦੂਰ ਟਿਕਾ ਕੇ ਰੱਖੋ।</string>
+    <string name="turn_to_front">ਪ੍ਰੋਡਕਟ ਨੂੰ ਸਾਹਮਣੇ ਵਾਲੇ ਪਾਸੇ ਘੁਮਾਓ ਅਤੇ ਟਿਕਾ ਕੇ ਰੱਖੋ।</string>
+    <string name="still_front">ਇਹ ਹਾਲੇ ਵੀ ਸਾਹਮਣੇ ਵਾਲਾ ਪਾਸਾ ਲੱਗਦਾ ਹੈ। ਪੈਕਟ ਨੂੰ ਪਿੱਛੇ ਵੱਲ ਪਲਟੋ।</string>
+    <string name="still_back">ਇਹ ਹਾਲੇ ਵੀ ਪਿੱਛੇ ਵਾਲਾ ਪਾਸਾ ਲੱਗਦਾ ਹੈ। ਪੈਕਟ ਨੂੰ ਸਾਹਮਣੇ ਵੱਲ ਘੁਮਾਓ।</string>
+    <string name="back_no_ingredients">ਇਹ ਪਿੱਛੇ ਵਾਲਾ ਪਾਸਾ ਹੈ, ਪਰ ਸਮੱਗਰੀ ਹਾਲੇ ਸਾਫ਼ ਨਹੀਂ ਪੜ੍ਹ ਹੋ ਰਹੀ। ਥੋੜ੍ਹਾ ਨੇੜੇ ਲਿਆਓ ਅਤੇ ਟਿਕਾ ਕੇ ਰੱਖੋ।</string>
+    <string name="made_by">ਨਿਰਮਾਤਾ: %1$s।</string>
+    <string name="best_before">ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਵਰਤੋ: %1$s।</string>
+    <string name="other_side_timeout">ਮੈਂ ਦੂਜਾ ਪਾਸਾ ਨਹੀਂ ਪੜ੍ਹ ਸਕਿਆ।</string>
+    <string name="guide_text_closer">ਪੈਕਟ ਦਿਖ ਰਿਹਾ ਹੈ ਪਰ ਲਿਖਤ ਸਾਫ਼ ਨਹੀਂ। ਥੋੜ੍ਹਾ ਨੇੜੇ ਲਿਆਓ ਅਤੇ ਟਿਕਾ ਕੇ ਰੱਖੋ।</string>
     <string name="allergen_peanut">ਮੂੰਗਫਲੀ</string>
     <string name="allergen_tree_nuts">ਮੇਵੇ</string>
     <string name="allergen_milk">ਦੁੱਧ</string>

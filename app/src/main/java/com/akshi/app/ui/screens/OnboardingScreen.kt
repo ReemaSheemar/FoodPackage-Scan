@@ -74,15 +74,20 @@ import com.akshi.app.ui.components.Aperture
 import com.akshi.app.ui.components.OptionRow
 import com.akshi.app.ui.components.PillButton
 import com.akshi.app.ui.components.ScreenTitle
+import com.akshi.app.ui.components.screenFraction
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import com.akshi.app.ui.theme.Akshi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val STEPS = 8
+private const val STEPS = 7
 
 /**
  * Voice-led onboarding, run once:
- * Welcome, Language, Theme, Camera and microphone, How to scan, Allergens, Sign in, Done.
+ * Welcome, Language, Camera and microphone, How to scan, Allergens, Sign in, Done.
+ * (Reem: no Theme step; the app starts in Light and the theme changes only in Settings.)
  */
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
@@ -98,11 +103,10 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             when (s) {
                 0 -> WelcomeStep(next)
                 1 -> LanguageStep(next)
-                2 -> ThemeStep(next)
-                3 -> PermissionStep(next)
-                4 -> HowToStep(next)
-                5 -> AllergenStep(next)
-                6 -> SignInStep(next)
+                2 -> PermissionStep(next)
+                3 -> HowToStep(next)
+                4 -> AllergenStep(next)
+                5 -> SignInStep(next)
                 else -> DoneStep(onFinished)
             }
         }
@@ -128,6 +132,8 @@ private fun StepLayout(
     Column(
         Modifier
             .fillMaxSize()
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .widthIn(max = 560.dp)
             .then(tapMod)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 24.dp),
@@ -136,7 +142,7 @@ private fun StepLayout(
     ) {
         Spacer(Modifier.height(24.dp))
         if (hero != null) hero() else if (icon != null) {
-            Aperture(160.dp) { Icon(icon, null, tint = Akshi.colors.action, modifier = Modifier.size(56.dp)) }
+            Aperture(screenFraction(0.40f, 120.dp, 200.dp)) { Icon(icon, null, tint = Akshi.colors.action, modifier = Modifier.size(56.dp)) }
         }
         Spacer(Modifier.height(8.dp))
         ScreenTitle(title, body)
@@ -152,8 +158,9 @@ private fun WelcomeStep(next: () -> Unit) {
     StepLayout(
         icon = null, title = title, body = body, spoken = "$title. $body", tapToContinue = next,
         hero = {
-            Aperture(200.dp) { AkshiEye(96.dp) }
-            AkshiWordmark(fontSizeSp = 36)
+            val hero = screenFraction(0.50f, 150.dp, 240.dp)
+            Aperture(hero) { AkshiEye(Modifier.width(hero * 0.55f)) }
+            AkshiWordmark(Modifier.width(screenFraction(0.45f, 130.dp, 260.dp)))
         },
     ) {
         PillButton(stringResource(R.string.continue_label), next)
@@ -200,47 +207,6 @@ private fun LanguageStep(next: () -> Unit) {
 }
 
 @Composable
-private fun ThemeStep(next: () -> Unit) {
-    val c = LocalContext.current.container
-    val scope = rememberCoroutineScope()
-    val settings by c.settings.collectAsState()
-    val current = settings?.theme ?: AppTheme.SYSTEM
-    val title = stringResource(R.string.theme_title)
-    val body = stringResource(R.string.theme_body)
-    val light = stringResource(R.string.theme_light)
-    val dark = stringResource(R.string.theme_dark)
-    val hc = stringResource(R.string.theme_high_contrast)
-    fun pick(theme: AppTheme, name: String) {
-        scope.launch { c.settingsRepo.setTheme(theme); c.speaker.speak(c.text(R.string.theme_preview, name)) }
-    }
-    LaunchedEffect(Unit) {
-        if (!c.canListen()) return@LaunchedEffect
-        val picked = c.askChoice(
-            "$title. $body", body,
-            listOf(
-                VoiceOption("light", light, listOf("light", "white", "लाइट", "सफ़ेद", "ਲਾਈਟ", "ਚਿੱਟਾ", light)),
-                VoiceOption("dark", dark, listOf("dark", "black", "डार्क", "गहरा", "ਡਾਰਕ", "ਗੂੜ੍ਹਾ", dark)),
-                VoiceOption("hc", hc, listOf("contrast", "high", "yellow", "कंट्रास्ट", "ਕੰਟ੍ਰਾਸਟ", hc)),
-            ),
-        )
-        when (picked?.id) {
-            "light" -> pick(AppTheme.LIGHT, light)
-            "dark" -> pick(AppTheme.DARK, dark)
-            "hc" -> pick(AppTheme.HIGH_CONTRAST, hc)
-            else -> return@LaunchedEffect
-        }
-        delay(1800); next()
-    }
-    StepLayout(Icons.Rounded.Contrast, title, body, spoken = if (c.canListen()) "" else "$title. $body") {
-        OptionRow(light, { pick(AppTheme.LIGHT, light) }, icon = Icons.Rounded.LightMode, selected = current == AppTheme.LIGHT)
-        OptionRow(dark, { pick(AppTheme.DARK, dark) }, icon = Icons.Rounded.DarkMode, selected = current == AppTheme.DARK)
-        OptionRow(hc, { pick(AppTheme.HIGH_CONTRAST, hc) }, icon = Icons.Rounded.Contrast, selected = current == AppTheme.HIGH_CONTRAST)
-        Spacer(Modifier.height(8.dp))
-        PillButton(stringResource(R.string.continue_label), next)
-    }
-}
-
-@Composable
 private fun PermissionStep(next: () -> Unit) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { next() }
     val title = stringResource(R.string.permission_title)
@@ -275,7 +241,9 @@ private fun AllergenStep(next: () -> Unit) {
     val title = stringResource(R.string.allergens_title)
     val body = stringResource(R.string.allergens_onboarding_body)
     LaunchedEffect(Unit) {
+        // Reem: allergens the user says are added; if none are said, onboarding just continues.
         if (!c.canListen()) { c.speaker.speak("$title. $body"); return@LaunchedEffect }
+        c.listener.show(c.text(R.string.hint_allergens))
         c.speaker.speak("$title. $body")
         val heard = c.listener.listen(c.currentLanguage().locale, c.text(R.string.hint_allergens))
         val found = Allergens.fromSpeech(heard ?: "")
@@ -284,10 +252,10 @@ private fun AllergenStep(next: () -> Unit) {
             val names = found.joinToString(", ") { c.text(allergenLabel(it)) }
             c.haptics.success()
             c.speaker.speak(c.text(R.string.allergens_saved, names))
-            delay(400); next()
-        } else if (heard != null && com.akshi.app.speech.VoiceCommands.parse(heard) == com.akshi.app.speech.VoiceCommands.Command.NO) {
-            c.speaker.speak(c.text(R.string.allergens_none_saved)); next()
+        } else {
+            c.speaker.speak(c.text(R.string.allergens_none_saved))
         }
+        delay(300); next()
     }
     StepLayout(Icons.Rounded.Shield, title, body, spoken = "") {
         Allergens.all.forEach { a ->

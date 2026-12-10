@@ -13,6 +13,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,36 +77,35 @@ import com.akshi.app.speech.ListenUi
 import com.akshi.app.ui.theme.Akshi
 import kotlin.math.sin
 
-/** Reem's logo: an eye outline with braille dots inside. Drawn, so it follows the theme colour. */
+/** Reem's logo eye (exported from her Figma component). Width comes from [modifier]; height keeps the ratio. */
 @Composable
-fun AkshiEye(size: Dp, color: Color = Akshi.colors.action, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val stroke = w * 0.055f
-        val path = Path().apply {
-            moveTo(w * 0.06f, h * 0.5f)
-            quadraticTo(w * 0.5f, h * 0.02f, w * 0.94f, h * 0.5f)
-            quadraticTo(w * 0.5f, h * 0.98f, w * 0.06f, h * 0.5f)
-            close()
-        }
-        drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        val r = w * 0.04f
-        val dots = listOf(0.4f to 0.38f, 0.4f to 0.5f, 0.4f to 0.62f, 0.6f to 0.38f, 0.6f to 0.62f)
-        dots.forEach { (x, y) -> drawCircle(color, r, Offset(w * x, h * y)) }
-    }
+fun AkshiEye(modifier: Modifier = Modifier, color: Color = Akshi.colors.action) {
+    Image(
+        painter = painterResource(R.drawable.akshi_logo_eye),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(color),
+        contentScale = ContentScale.Fit,
+        modifier = modifier.aspectRatio(315f / 170f),
+    )
 }
 
+/** Reem's "AKSHI" wordmark (outlined Manrope ExtraBold from her Figma). */
 @Composable
-fun AkshiWordmark(modifier: Modifier = Modifier, color: Color = Akshi.colors.action, fontSizeSp: Int = 44) {
-    Text(
-        "AKSHI",
-        modifier = modifier,
-        color = color,
-        style = MaterialTheme.typography.displayLarge.copy(
-            fontWeight = FontWeight.ExtraBold, fontSize = fontSizeSp.sp, letterSpacing = (fontSizeSp * 0.08f).sp,
-        ),
+fun AkshiWordmark(modifier: Modifier = Modifier, color: Color = Akshi.colors.action) {
+    Image(
+        painter = painterResource(R.drawable.akshi_logo_wordmark),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(color),
+        contentScale = ContentScale.Fit,
+        modifier = modifier.aspectRatio(190f / 45f),
     )
+}
+
+/** A size that follows the phone: [fraction] of the screen width, kept between [min] and [max]. */
+@Composable
+fun screenFraction(fraction: Float, min: Dp, max: Dp): Dp {
+    val width = LocalConfiguration.current.screenWidthDp.dp
+    return (width * fraction).coerceIn(min, max)
 }
 
 /** Primary pill button: 64 high, theme action colour. */

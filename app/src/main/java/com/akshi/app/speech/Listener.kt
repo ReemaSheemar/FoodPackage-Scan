@@ -42,7 +42,16 @@ class Listener(private val context: Context) {
 
     /** Lets a tap on a sheet button answer instead of the voice. */
     fun answerByTap(text: String) {
-        tapAnswer?.invoke(text)
+        val handler = tapAnswer
+        if (handler != null) handler(text) else pendingTap = text
+    }
+
+    private var pendingTap: String? = null
+
+    /** Opens the sheet while a question is still being spoken, so it appears without a gap. */
+    fun show(hint: String, choices: List<String> = emptyList()) {
+        pendingTap = null
+        _ui.value = ListenUi(active = true, step = ListenStep.IDLE, hint = hint, choices = choices)
     }
 
     /**
@@ -52,6 +61,7 @@ class Listener(private val context: Context) {
     suspend fun listen(locale: Locale, hint: String, choices: List<String> = emptyList()): String? =
         withContext(Dispatchers.Main) {
             _ui.value = ListenUi(active = true, step = ListenStep.IDLE, hint = hint, choices = choices)
+            pendingTap?.let { tapped -> pendingTap = null; _ui.value = ListenUi(active = false); return@withContext tapped }
             try {
                 if (!available) {
                     // No recogniser on this phone: wait for a tap on the sheet buttons.

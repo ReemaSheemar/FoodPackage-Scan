@@ -31,7 +31,7 @@ data class Account(val kind: String, val id: String) // kind = "google" or "phon
 data class AppSettings(
     val onboarded: Boolean = false,
     val language: AppLanguage = AppLanguage.ENGLISH,
-    val theme: AppTheme = AppTheme.SYSTEM,
+    val theme: AppTheme = AppTheme.LIGHT,
     val speechRate: Float = 1.0f,
     val vibration: Boolean = true,
     val boldText: Boolean = false,
@@ -66,7 +66,7 @@ class SettingsRepository(private val context: Context) {
         return AppSettings(
             onboarded = this[Keys.onboarded] ?: false,
             language = AppLanguage.fromTag(this[Keys.language] ?: defaultLanguageTag()),
-            theme = this[Keys.theme]?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() } ?: AppTheme.SYSTEM,
+            theme = this[Keys.theme]?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() } ?: AppTheme.LIGHT,
             speechRate = this[Keys.speechRate] ?: 1.0f,
             vibration = this[Keys.vibration] ?: true,
             boldText = this[Keys.boldText] ?: false,

@@ -148,7 +148,8 @@ fun colorsFor(theme: AppTheme, systemDark: Boolean): AkshiColors = when (theme) 
     AppTheme.LIGHT -> LightColors
     AppTheme.DARK -> DarkColors
     AppTheme.HIGH_CONTRAST -> HighContrastColors
-    AppTheme.SYSTEM -> if (systemDark) DarkColors else LightColors
+    // Reem: the app is always Light unless the user changes it in Settings; it never follows the phone.
+    AppTheme.SYSTEM -> LightColors
 }
 
 @Composable

@@ -25,6 +25,8 @@ import com.akshi.app.R
 import com.akshi.app.container
 import com.akshi.app.ui.components.AkshiEye
 import com.akshi.app.ui.components.AkshiWordmark
+import com.akshi.app.ui.components.screenFraction
+import androidx.compose.foundation.layout.width
 import com.akshi.app.ui.theme.Akshi
 import kotlinx.coroutines.delay
 
@@ -52,9 +54,9 @@ fun SplashScreen(onDone: (onboarded: Boolean) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        AkshiEye(size = 132.dp)
+        AkshiEye(Modifier.width(screenFraction(0.42f, 120.dp, 260.dp)))
         Spacer(Modifier.height(20.dp))
-        AkshiWordmark()
+        AkshiWordmark(Modifier.width(screenFraction(0.55f, 150.dp, 320.dp)))
         Spacer(Modifier.height(8.dp))
         Text(tagline, color = Akshi.colors.textSecondary, style = MaterialTheme.typography.bodyLarge)
     }

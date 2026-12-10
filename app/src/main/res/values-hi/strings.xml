@@ -31,7 +31,7 @@
     <string name="permission_camera">कैमरा, पैकेट देखने के लिए</string>
     <string name="permission_mic">माइक्रोफ़ोन, हाँ या नहीं सुनने के लिए</string>
     <string name="howto_title">स्कैन कैसे करें</string>
-    <string name="howto_body">पैकेट को फ़ोन से लगभग 20 सेंटीमीटर दूर पकड़ें। अक्षि बताएगा किधर ले जाना है। बारकोड मिलते ही फ़ोन वाइब्रेट करेगा और प्रोडक्ट पढ़कर सुनाएगा।</string>
+    <string name="howto_body">पैकेट को फ़ोन से लगभग 20 सेंटीमीटर दूर पकड़ें। अक्षि बताएगा किधर ले जाना है, फिर सामने से नाम और कंपनी पढ़ेगा। पीछे की तरफ़ से एलर्जी और सामग्री भी पढ़ सकता है।</string>
     <string name="howto_gestures">स्कैनर पर: दोबारा सुनने के लिए टैप करें, ज़्यादा जानकारी के लिए दो बार टैप करें, मेनू के लिए दबाकर रखें।</string>
     <string name="allergens_title">मेरी एलर्जी</string>
     <string name="allergens_onboarding_body">क्या आपको खाने से एलर्जी है? अभी बताइए, जैसे मूंगफली और दूध, या नहीं बोलिए।</string>
@@ -156,6 +156,18 @@
     <string name="help_replay">अक्षि कैसे इस्तेमाल करें</string>
     <string name="voice_no_permission">अक्षि के लिए माइक्रोफ़ोन बंद है। फ़ोन की सेटिंग में ऐप्स, अक्षि, अनुमतियाँ में जाकर इसे चालू करें। तब तक हाँ और नहीं बटन इस्तेमाल करें।</string>
     <string name="voice_unavailable">इस फ़ोन पर आवाज़ से जवाब शुरू नहीं हो पाया। स्क्रीन के नीचे हाँ और नहीं बटन इस्तेमाल करें।</string>
+    <string name="package_says">पैकेट पर यह भी लिखा है: %1$s।</string>
+    <string name="ask_back_side">क्या आप पीछे की तरफ़ भी स्कैन करना चाहेंगे?</string>
+    <string name="ask_front_side">क्या आप सामने की तरफ़ भी स्कैन करना चाहेंगे?</string>
+    <string name="turn_to_back">प्रोडक्ट को पीछे की तरफ़ घुमाइए और फ़ोन से लगभग 20 सेंटीमीटर दूर स्थिर रखिए।</string>
+    <string name="turn_to_front">प्रोडक्ट को सामने की तरफ़ घुमाइए और स्थिर रखिए।</string>
+    <string name="still_front">यह अभी भी सामने की तरफ़ लग रहा है। पैकेट को पीछे की तरफ़ पलटिए।</string>
+    <string name="still_back">यह अभी भी पीछे की तरफ़ लग रहा है। पैकेट को सामने की तरफ़ घुमाइए।</string>
+    <string name="back_no_ingredients">यह पीछे की तरफ़ है, पर सामग्री अभी साफ़ नहीं पढ़ पा रहा। थोड़ा पास लाइए और स्थिर रखिए।</string>
+    <string name="made_by">निर्माता: %1$s।</string>
+    <string name="best_before">इससे पहले इस्तेमाल करें: %1$s।</string>
+    <string name="other_side_timeout">मैं दूसरी तरफ़ नहीं पढ़ पाया।</string>
+    <string name="guide_text_closer">पैकेट दिख रहा है पर लिखावट साफ़ नहीं। थोड़ा पास लाइए और स्थिर रखिए।</string>
     <string name="allergen_peanut">मूंगफली</string>
     <string name="allergen_tree_nuts">मेवे</string>
     <string name="allergen_milk">दूध</string>

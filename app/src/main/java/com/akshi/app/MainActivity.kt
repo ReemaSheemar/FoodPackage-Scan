@@ -8,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -46,8 +45,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by c.settings.collectAsState()
             val language = settings?.language ?: AppLanguage.ENGLISH
-            val colors = settings?.let { colorsFor(it.theme, isSystemInDarkTheme()) }
-                ?: colorsFor(com.akshi.app.data.AppTheme.SYSTEM, isSystemInDarkTheme())
+            val colors = colorsFor(settings?.theme ?: com.akshi.app.data.AppTheme.LIGHT, systemDark = false)
+            // Status bar icons follow the app's own theme, not the phone's dark mode.
+            val view = androidx.compose.ui.platform.LocalView.current
+            androidx.compose.runtime.SideEffect {
+                val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !colors.isDark
+                controller.isAppearanceLightNavigationBars = !colors.isDark
+            }
             Localized(language) {
                 AkshiTheme(colors = colors, language = language, boldText = settings?.boldText ?: false) {
                     Box(Modifier.fillMaxSize().background(colors.background)) {

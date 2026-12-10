@@ -61,6 +61,9 @@ import com.akshi.app.ui.components.BackBar
 import com.akshi.app.ui.components.OptionRow
 import com.akshi.app.ui.components.PillButton
 import com.akshi.app.ui.components.ScreenTitle
+import com.akshi.app.ui.components.screenFraction
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import com.akshi.app.ui.theme.Akshi
 import kotlinx.coroutines.launch
 
@@ -75,6 +78,7 @@ fun MenuScreen(
 ) {
     val c = LocalContext.current.container
     LaunchedEffect(Unit) {
+        if (c.canListen()) c.listener.show(c.text(R.string.hint_menu))
         c.speaker.speak(c.text(R.string.menu_spoken))
         if (!c.canListen()) return@LaunchedEffect
         repeat(2) { attempt ->
@@ -97,9 +101,13 @@ fun MenuScreen(
     ) {
         BackBar(onBack)
         Spacer(Modifier.height(8.dp))
-        Aperture(180.dp, Modifier.semantics { contentDescription = "" }) { AkshiEye(80.dp) }
+        val hero = screenFraction(0.42f, 130.dp, 220.dp)
+        Aperture(hero) { AkshiEye(Modifier.width(hero * 0.5f)) }
         Spacer(Modifier.height(32.dp))
-        Column(Modifier.padding(horizontal = 32.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column(
+            Modifier.widthIn(max = 420.dp).padding(horizontal = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 MenuCircle(Icons.Rounded.Favorite, stringResource(R.string.favourites_title), onFavourites, Modifier.weight(1f))
                 MenuCircle(Icons.Rounded.Shield, stringResource(R.string.allergens_title), onAllergens, Modifier.weight(1f))
@@ -232,7 +240,12 @@ fun ListScreen(onBack: () -> Unit, title: String, body: String?, content: @Compo
     Column(Modifier.fillMaxSize().background(Akshi.colors.background).systemBarsPadding()) {
         BackBar(onBack)
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ScreenTitle(title, body)

@@ -84,7 +84,6 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         SectionLabel(stringResource(R.string.theme_title))
         listOf(
-            Triple(AppTheme.SYSTEM, R.string.theme_system, Icons.Rounded.PhoneAndroid),
             Triple(AppTheme.LIGHT, R.string.theme_light, Icons.Rounded.LightMode),
             Triple(AppTheme.DARK, R.string.theme_dark, Icons.Rounded.DarkMode),
             Triple(AppTheme.HIGH_CONTRAST, R.string.theme_high_contrast, Icons.Rounded.Contrast),

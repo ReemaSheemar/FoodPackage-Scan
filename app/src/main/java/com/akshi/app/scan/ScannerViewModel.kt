@@ -12,7 +12,11 @@ import com.akshi.app.data.Verbosity
 import com.akshi.app.domain.AllergenReport
 import com.akshi.app.domain.AllergenStatus
 import com.akshi.app.domain.Allergens
+import com.akshi.app.domain.BackInfo
+import com.akshi.app.domain.FrontInfo
+import com.akshi.app.domain.PackageText
 import com.akshi.app.domain.ProductReport
+import com.akshi.app.domain.Side
 import com.akshi.app.speech.VoiceCommands
 import com.akshi.app.speech.VoiceCommands.Command
 import kotlinx.coroutines.Job
@@ -33,6 +37,16 @@ data class ScannerUi(
     val torch: Boolean = false,
 )
 
+/**
+ * The scan flow Reem asked for (Dec 10):
+ * 1. Point the camera at a package. Akshi reads the printed text, works out whether it is the
+ *    front or the back, and reads it: front = product name and company; back = allergens,
+ *    ingredients, maker and best-before date.
+ * 2. It then asks "Do you want to scan the back side also?" (or the front, if the back came first).
+ *    Yes: it tells the user to turn the product over and reads that side too.
+ * 3. Then "Add to favourites?", then it is ready for the next package.
+ * A barcode, if one happens to be visible, is only used to improve the name and ingredients.
+ */
 class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener {
     val analyzer = ScanAnalyzer(this)
 
@@ -42,33 +56,43 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
     private val _openMenu = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val openMenu: SharedFlow<Unit> = _openMenu
 
+    private enum class Expect { ANY, BACK, FRONT }
+
+    private class Session {
+        var front: FrontInfo? = null
+        var back: BackInfo? = null
+        var backText: String = ""
+        var barcode: String? = null
+        var known: Product? = null
+    }
+
     private val busy = AtomicBoolean(false)
     private var flowJob: Job? = null
+    private var session = Session()
+    private var expect = Expect.ANY
+    private var expectSince = 0L
+    private var lastTurnHintAt = 0L
+    private var backTries = 0
+
     private var lastSpoken = ""
     private var lastDetails = ""
     private var hintGiven = false
 
-    private var lastBarcode: String? = null
-    private var lastBarcodeAt = 0L
+    private var lastText = ""
+    private var stableFrames = 0
+    private var lastReadText = ""   // the package just read; a new one must look different
     private var lastFraming = Framing.NOTHING
     private var framingSince = 0L
     private var lastGuidanceAt = 0L
     private var nothingSince = 0L
+    private var lookingUp: String? = null
 
-    // Label reading
-    private var labelStartedAt = 0L
-    private var labelFor: Product? = null
-    private var labelBarcode: String? = null
-    private var lastLabelText = ""
-    private var labelReported = false
-    private var lastLabelHintAt = 0L
-
-    private val settings get() = c.settings.value
     private fun t(id: Int, vararg args: Any) = c.text(id, *args)
 
     fun onShown() {
-        analyzer.mode.set(ScanMode.BARCODE)
+        analyzer.mode.set(ScanMode.PACKAGE)
         busy.set(false)
+        resetSession()
         _ui.value = _ui.value.copy(cue = Cue.SEARCHING)
         lastGuidanceAt = SystemClock.elapsedRealtime()
         say(t(R.string.scanner_intro))
@@ -98,27 +122,67 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         _openMenu.tryEmit(Unit)
     }
 
-    // ---- ScanListener (camera thread) ----
+    // ---- camera frames (camera thread) ----
 
-    override fun onBarcode(value: String) {
+    override fun onPackageFrame(frame: PackageFrame) {
+        if (busy.get()) return
         val now = SystemClock.elapsedRealtime()
-        if (value == lastBarcode && now - lastBarcodeAt < 8000) return
+
+        frame.barcode?.let { code -> if (session.barcode == null) lookUp(code) }
+
+        val readable = PackageText.letters(frame.text) >= 8
+        stableFrames = if (readable && similar(frame.text, lastText)) stableFrames + 1 else 0
+        lastText = frame.text
+
+        // After a package is read, wait until the camera sees something different.
+        if (expect == Expect.ANY && lastReadText.isNotEmpty()) {
+            if (!readable || !similar(frame.text, lastReadText)) lastReadText = "" else return
+        }
+
+        val badlyFramed = frame.framing == Framing.PARTIAL || frame.framing == Framing.FARTHER
+        if (!readable || (badlyFramed && now - framingSince < 4000)) {
+            guide(frame.framing, now)
+            return
+        }
+        if (stableFrames < 1) {
+            _ui.value = _ui.value.copy(cue = Cue.READING)
+            return
+        }
+
+        val side = PackageText.classify(frame.text)
+        when (expect) {
+            Expect.ANY -> start { if (side == Side.BACK) readBack(frame) else readFront(frame) }
+            Expect.BACK -> if (side == Side.BACK) start { readBack(frame) } else turnHint(now, R.string.still_front)
+            Expect.FRONT -> if (side == Side.FRONT) start { readFront(frame) } else turnHint(now, R.string.still_back)
+        }
+        if (expect != Expect.ANY && now - expectSince > 40000) start { otherSideTimedOut() }
+    }
+
+    private fun start(block: suspend () -> Unit) {
         if (!busy.compareAndSet(false, true)) return
         analyzer.mode.set(ScanMode.PAUSED)
-        lastBarcode = value
-        lastBarcodeAt = now
-        flowJob = viewModelScope.launch {
-            try {
-                handleBarcode(value)
-            } finally {
-                lastBarcodeAt = SystemClock.elapsedRealtime()
-            }
+        flowJob = viewModelScope.launch { block() }
+    }
+
+    private fun turnHint(now: Long, id: Int) {
+        if (now - lastTurnHintAt > 7000 && !c.speaker.speaking.value) {
+            lastTurnHintAt = now
+            c.speaker.say(t(id))
         }
     }
 
-    override fun onFraming(framing: Framing) {
-        if (busy.get()) return
-        val now = SystemClock.elapsedRealtime()
+    private fun lookUp(code: String) {
+        if (lookingUp == code) return
+        lookingUp = code
+        session.barcode = code
+        c.haptics.tick()
+        viewModelScope.launch {
+            val r = c.products.lookup(code)
+            if (r is ProductRepository.Lookup.Found) session.known = r.product
+        }
+    }
+
+    private fun guide(framing: Framing, now: Long) {
         if (framing != lastFraming) {
             lastFraming = framing
             framingSince = now
@@ -127,14 +191,18 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         if (framing == Framing.NOTHING) { if (nothingSince == 0L) nothingSince = now } else nothingSince = 0L
         _ui.value = _ui.value.copy(
             framing = framing,
-            cue = if (framing == Framing.OK || framing == Framing.NOTHING) Cue.SEARCHING else Cue.GUIDING,
+            cue = when {
+                expect != Expect.ANY -> Cue.LABEL_CAPTURE
+                framing == Framing.OK || framing == Framing.NOTHING -> Cue.SEARCHING
+                else -> Cue.GUIDING
+            },
         )
         if (c.speaker.speaking.value) return
         val stableFor = now - framingSince
         val sinceLast = now - lastGuidanceAt
         val message = when (framing) {
             Framing.NOTHING -> if (now - nothingSince > 5000 && sinceLast > 9000) t(R.string.guide_nothing) else null
-            Framing.OK -> if (stableFor > 4000 && sinceLast > 7000) t(R.string.guide_turn) else null
+            Framing.OK -> if (stableFor > 5000 && sinceLast > 8000) t(R.string.guide_text_closer) else null
             else -> if (stableFor > 700 && sinceLast > 3000) guidanceText(framing) else null
         }
         if (message != null) {
@@ -162,62 +230,61 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         }
     }
 
-    override fun onLabelText(text: String, lineCount: Int) {
-        if (analyzer.mode.get() != ScanMode.LABEL) return
-        val now = SystemClock.elapsedRealtime()
-        val elapsed = now - labelStartedAt
-        val ingredients = Allergens.extractIngredients(text)
-        val steady = lineCount >= 4 && similar(text, lastLabelText)
-        lastLabelText = text
-        when {
-            ingredients != null && steady -> finishLabel(text, ingredients)
-            elapsed > 30000 -> giveUpLabel()
-            lineCount >= 4 && steady && elapsed > 7000 && !labelReported -> {
-                labelReported = true
-                // Text but no ingredient heading: say what the front says, then ask for the back.
-                if (!busy.compareAndSet(false, true)) return
-                analyzer.mode.set(ScanMode.PAUSED)
-                flowJob = viewModelScope.launch {
-                    val summary = summarise(text)
-                    rememberUnknownFromLabel(summary)
-                    speakResult(t(R.string.label_says, summary) + " " + t(R.string.label_no_ingredients))
-                    busy.set(false)
-                    analyzer.mode.set(ScanMode.LABEL)
-                }
-            }
-            !c.speaker.speaking.value && now - lastLabelHintAt > 6000 -> {
-                lastLabelHintAt = now
-                c.speaker.say(if (lineCount == 0) t(R.string.label_none) else t(R.string.label_keep))
-            }
-        }
-    }
+    // ---- reading each side ----
 
-    // ---- flows ----
-
-    private suspend fun handleBarcode(code: String) {
+    private suspend fun readFront(frame: PackageFrame) {
         c.haptics.captured()
         _ui.value = _ui.value.copy(cue = Cue.READING)
-        c.speaker.speak(t(R.string.barcode_found))
-        when (val r = c.products.lookup(code)) {
-            is ProductRepository.Lookup.Found -> presentProduct(r.product, fromLabel = false)
-            ProductRepository.Lookup.OfflineNotFound -> {
-                _ui.value = _ui.value.copy(cue = Cue.NOT_IDENTIFIED)
-                c.haptics.problem()
-                speakResult(t(R.string.not_identified_offline))
-                startLabelMode(null, code)
+        val front = PackageText.front(frame.lines, frame.text)
+        session.front = front
+        lastReadText = frame.text
+        val known = session.known
+        val sentence = buildString {
+            if (known != null) {
+                append(nameSentence(known))
+            } else if (front.brand != null && !front.name.contains(front.brand, ignoreCase = true)) {
+                append(t(R.string.product_by, front.name, front.brand))
+            } else {
+                append(t(R.string.product_name, front.name))
             }
-            ProductRepository.Lookup.NotFound -> {
-                _ui.value = _ui.value.copy(cue = Cue.NOT_IDENTIFIED)
-                c.haptics.problem()
-                speakResult(t(R.string.not_identified))
-                startLabelMode(null, code)
+            if (known == null && front.quantity != null) append(' ').append(t(R.string.product_quantity, front.quantity))
+            // Allergen words printed on the front ("with peanuts") still count.
+            val user = c.settings.value?.allergens ?: emptySet()
+            val onFront = Allergens.scanText(frame.text).contains intersect user
+            if (onFront.isNotEmpty()) {
+                c.haptics.allergen()
+                _ui.value = _ui.value.copy(cue = Cue.ALLERGEN)
+                append(' ').append(t(R.string.alert_contains, names(onFront)))
             }
+            if (known != null && known.ingredients.isNotBlank() && session.back == null) {
+                append(' ').append(allergenSentence(ProductReport.evaluate(known, user)))
+            }
+            if (!hintGiven) { hintGiven = true; append(' ').append(t(R.string.details_hint)) }
         }
+        lastDetails = buildString {
+            append(sentence)
+            if (front.prominent.size > 1) append(' ').append(t(R.string.package_says, front.prominent.joinToString(", ")))
+        }
+        speakResult(sentence)
+        if (session.back == null) askOtherSide(Expect.BACK) else finish()
     }
 
-    private suspend fun presentProduct(product: Product, fromLabel: Boolean) {
-        val s = settings
-        val report = ProductReport.evaluate(product, s?.allergens ?: emptySet(), fromLabel)
+    private suspend fun readBack(frame: PackageFrame) {
+        val back = PackageText.back(frame.text)
+        if (back.ingredients == null && backTries < 2) {
+            // It is the back, but the ingredients are not readable yet: keep the user holding it.
+            backTries++
+            c.speaker.speak(t(R.string.back_no_ingredients))
+            if (expect == Expect.ANY) { expect = Expect.BACK; expectSince = SystemClock.elapsedRealtime() }
+            continueScanning()
+            return
+        }
+        c.haptics.captured()
+        session.back = back
+        session.backText = frame.text
+        lastReadText = frame.text
+        val product = currentProduct()
+        val report = ProductReport.evaluate(product, c.settings.value?.allergens ?: emptySet(), fromLabelReading = session.known?.ingredients.isNullOrBlank())
         _ui.value = _ui.value.copy(cue = cueFor(report.status))
         when (report.status) {
             AllergenStatus.CONTAINS -> c.haptics.allergen()
@@ -225,35 +292,78 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
             AllergenStatus.UNKNOWN -> c.haptics.problem()
             else -> c.haptics.success()
         }
-        val main = buildString {
-            if (report.status == AllergenStatus.CONTAINS || report.status == AllergenStatus.MAY_CONTAIN) {
-                // Danger first, then the name.
-                append(allergenSentence(report)).append(' ')
-                append(nameSentence(product))
-            } else {
-                append(nameSentence(product)).append(' ')
-                append(allergenSentence(report))
+        val sentence = buildString {
+            append(allergenSentence(report))
+            back.company?.let { append(' ').append(t(R.string.made_by, it)) }
+            back.bestBefore?.let { append(' ').append(t(R.string.best_before, it)) }
+            if (c.settings.value?.verbosity == Verbosity.DETAILED && product.ingredients.isNotBlank()) {
+                append(' ').append(t(R.string.ingredients_say, product.ingredients))
             }
-            if (s?.verbosity == Verbosity.DETAILED) append(' ').append(extraSentence(product))
-            if (!hintGiven) { hintGiven = true; append(' ').append(t(R.string.details_hint)) }
         }
         lastDetails = buildString {
-            append(nameSentence(product)).append(' ')
-            append(extraSentence(product)).append(' ')
-            if (product.ingredients.isNotBlank()) append(t(R.string.ingredients_say, product.ingredients))
+            append(sentence)
+            if (product.ingredients.isNotBlank()) append(' ').append(t(R.string.ingredients_say, product.ingredients))
         }
-        speakResult(main)
+        speakResult(sentence)
+        if (session.front == null && session.known == null) askOtherSide(Expect.FRONT) else finish()
+    }
 
-        if (product.ingredients.isBlank() && !fromLabel) {
-            _ui.value = _ui.value.copy(cue = Cue.ASK_BACK_LABEL)
-            val yes = askYesNo(t(R.string.ask_back_label)) ?: return
-            if (yes) {
-                startLabelMode(product, product.barcode)
-                return
-            }
+    private suspend fun askOtherSide(side: Expect) {
+        _ui.value = _ui.value.copy(cue = Cue.ASK_BACK_LABEL)
+        val question = t(if (side == Expect.BACK) R.string.ask_back_side else R.string.ask_front_side)
+        val yes = askYesNo(question) ?: return
+        if (yes) {
+            expect = side
+            expectSince = SystemClock.elapsedRealtime()
+            lastTurnHintAt = expectSince
+            backTries = 0
+            _ui.value = _ui.value.copy(cue = Cue.LABEL_CAPTURE)
+            c.speaker.speak(t(if (side == Expect.BACK) R.string.turn_to_back else R.string.turn_to_front))
+            continueScanning()
+        } else {
+            finish()
         }
-        askFavourite(product)
+    }
+
+    private suspend fun otherSideTimedOut() {
+        c.haptics.problem()
+        speakResult(t(R.string.other_side_timeout))
+        finish()
+    }
+
+    private suspend fun finish() {
+        val product = currentProduct()
+        if (product.name.isNotBlank()) {
+            c.products.saveFromLabel(product)
+            askFavourite(product)
+        }
         resumeScanning()
+    }
+
+    /** What we know so far, as a product that can be saved and checked for allergens. */
+    private fun currentProduct(): Product {
+        val known = session.known
+        val front = session.front
+        val back = session.back
+        val ingredients = back?.ingredients ?: known?.ingredients ?: ""
+        val findings = if (back?.ingredients != null) Allergens.scanText(back.ingredients) else null
+        val name = known?.name ?: front?.name ?: ""
+        val key = session.barcode ?: known?.barcode ?: ("pack:" + name.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N}]+"), "-"))
+        return Product(
+            barcode = key,
+            name = name,
+            brand = known?.brand?.takeIf { it.isNotBlank() } ?: front?.brand ?: back?.company ?: "",
+            quantity = known?.quantity?.takeIf { it.isNotBlank() } ?: front?.quantity ?: back?.quantity ?: "",
+            ingredients = ingredients,
+            allergens = ((known?.allergenIds ?: emptySet()) + (findings?.contains ?: emptySet())).joinToString(","),
+            traces = ((known?.traceIds ?: emptySet()) + (findings?.mayContain ?: emptySet())).joinToString(","),
+            energyKcal100g = known?.energyKcal100g,
+            sugar100g = known?.sugar100g,
+            fat100g = known?.fat100g,
+            salt100g = known?.salt100g,
+            vegetarian = known?.vegetarian ?: "",
+            source = if (known != null) known.source else "label",
+        )
     }
 
     private suspend fun askFavourite(product: Product) {
@@ -275,6 +385,8 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         val yesWord = t(R.string.yes)
         val noWord = t(R.string.no)
         repeat(2) { attempt ->
+            // The sheet opens while the question is spoken, then listens straight after.
+            c.listener.show(t(R.string.hint_yes_no), listOf(yesWord, noWord))
             c.speaker.speak(if (attempt == 0) question else t(R.string.didnt_catch))
             val heard = c.listener.listen(c.currentLanguage().locale, t(R.string.hint_yes_no), listOf(yesWord, noWord))
             val cmd = when (heard) {
@@ -293,71 +405,29 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         return false
     }
 
-    private suspend fun startLabelMode(product: Product?, barcode: String) {
-        labelFor = product
-        labelBarcode = barcode
-        labelStartedAt = SystemClock.elapsedRealtime()
-        lastLabelHintAt = labelStartedAt
-        labelReported = false
-        lastLabelText = ""
-        _ui.value = _ui.value.copy(cue = Cue.LABEL_CAPTURE)
-        c.speaker.speak(t(R.string.label_start))
+    private fun continueScanning() {
+        stableFrames = 0
+        lastText = ""
         busy.set(false)
-        analyzer.mode.set(ScanMode.LABEL)
-        // The label flow keeps busy off so text frames are handled; barcodes are ignored in LABEL mode.
+        analyzer.mode.set(ScanMode.PACKAGE)
     }
 
-    private fun finishLabel(text: String, ingredients: String) {
-        if (!busy.compareAndSet(false, true)) return
-        analyzer.mode.set(ScanMode.PAUSED)
-        flowJob = viewModelScope.launch {
-            c.haptics.captured()
-            val findings = Allergens.scanText(ingredients)
-            val base = labelFor
-            val product = (base ?: Product(
-                barcode = labelBarcode ?: "label-${System.currentTimeMillis()}",
-                name = summarise(text, words = 6),
-                source = "label",
-            )).copy(
-                ingredients = ingredients,
-                allergens = ((base?.allergenIds ?: emptySet()) + findings.contains).joinToString(","),
-                traces = ((base?.traceIds ?: emptySet()) + findings.mayContain).joinToString(","),
-                updatedAt = System.currentTimeMillis(),
-            )
-            // Remember it, so next time this barcode is known offline.
-            if (labelBarcode != null) c.products.saveFromLabel(product)
-            c.speaker.speak(t(R.string.label_ingredients_found))
-            presentProduct(product, fromLabel = true)
-        }
-    }
-
-    private fun giveUpLabel() {
-        if (!busy.compareAndSet(false, true)) return
-        analyzer.mode.set(ScanMode.PAUSED)
-        flowJob = viewModelScope.launch {
-            _ui.value = _ui.value.copy(cue = Cue.UNCLEAR)
-            c.haptics.problem()
-            speakResult(t(R.string.label_failed))
-            resumeScanning()
-        }
-    }
-
-    private suspend fun rememberUnknownFromLabel(summary: String) {
-        val code = labelBarcode ?: return
-        if (labelFor == null) {
-            val p = Product(barcode = code, name = summary, source = "label")
-            labelFor = p
-            c.products.saveFromLabel(p)
-        }
+    private fun resetSession() {
+        session = Session()
+        expect = Expect.ANY
+        backTries = 0
+        lookingUp = null
+        stableFrames = 0
+        lastText = ""
     }
 
     private suspend fun resumeScanning() {
-        delay(400)
+        delay(300)
+        resetSession()
         _ui.value = _ui.value.copy(cue = Cue.SEARCHING, framing = Framing.NOTHING)
         c.speaker.speak(t(R.string.ready_next))
         lastGuidanceAt = SystemClock.elapsedRealtime()
-        busy.set(false)
-        analyzer.mode.set(ScanMode.BARCODE)
+        continueScanning()
     }
 
     private suspend fun speakResult(text: String) {
@@ -382,7 +452,7 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
 
     private fun allergenSentence(r: AllergenReport): String {
         val matched = names(r.matched)
-        val core = when (r.status) {
+        return when (r.status) {
             AllergenStatus.CONTAINS -> t(R.string.alert_contains, matched)
             AllergenStatus.MAY_CONTAIN -> t(R.string.alert_may, matched)
             AllergenStatus.UNKNOWN -> t(R.string.alert_unknown)
@@ -393,21 +463,10 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
                 if (r.mayContain.isNotEmpty()) append(' ').append(t(R.string.may_general, names(r.mayContain)))
             }
         }
-        return core
     }
 
-    private fun extraSentence(p: Product): String = buildString {
-        when (p.vegetarian) {
-            "veg" -> append(t(R.string.vegetarian)).append(' ')
-            "nonveg" -> append(t(R.string.non_vegetarian)).append(' ')
-        }
-        if (p.energyKcal100g != null) {
-            append(t(R.string.nutrition, fmt(p.energyKcal100g), fmt(p.sugar100g ?: 0.0), fmt(p.fat100g ?: 0.0), fmt(p.salt100g ?: 0.0)))
-        }
-    }.trim()
-
     private fun names(ids: Set<String>): String {
-        val list = ids.map { allergenName(it) }
+        val list = ids.map { t(allergenLabel(it)) }
         return when (list.size) {
             0 -> ""
             1 -> list[0]
@@ -415,20 +474,11 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         }
     }
 
-    fun allergenName(id: String): String = t(allergenLabel(id))
-
-    private fun fmt(d: Double): String =
-        if (d == Math.floor(d)) d.toLong().toString() else String.format(java.util.Locale.ROOT, "%.1f", d)
-
-    private fun summarise(text: String, words: Int = 20): String =
-        text.lines().map { it.trim() }.filter { it.count(Char::isLetter) >= 3 }
-            .joinToString(" ").split(Regex("\\s+")).take(words).joinToString(" ")
-
     private fun similar(a: String, b: String): Boolean {
         if (a.isBlank() || b.isBlank()) return false
-        val wa = a.lowercase().split(Regex("\\W+")).filter { it.length > 2 }.toSet()
-        val wb = b.lowercase().split(Regex("\\W+")).filter { it.length > 2 }.toSet()
-        if (wa.isEmpty() || wb.isEmpty()) return false
+        val wa = a.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.length > 2 }.toSet()
+        val wb = b.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.length > 2 }.toSet()
+        if (wa.isEmpty() || wb.isEmpty()) return a.trim() == b.trim()
         val common = (wa intersect wb).size
         return common >= 0.5 * minOf(wa.size, wb.size)
     }
