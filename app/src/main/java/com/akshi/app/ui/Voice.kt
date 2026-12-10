@@ -6,7 +6,7 @@ import androidx.core.content.ContextCompat
 import com.akshi.app.AppContainer
 import com.akshi.app.R
 import com.akshi.app.speech.VoiceCommands
-import java.util.Locale
+import kotlinx.coroutines.delay
 
 /** A spoken choice: what is shown on the sheet and the words that pick it. */
 data class VoiceOption(val id: String, val label: String, val words: List<String>)
@@ -16,49 +16,124 @@ fun AppContainer.canListen(): Boolean =
         listener.available
 
 /**
- * Speaks [prompt], then listens with the 3-step sheet. Returns the picked option,
- * or null if nothing matched (after one retry). Taps on the sheet buttons also answer.
+ * One spoken conversation turn, the way Reem asked for it (Dec 10): Akshi says [prompt], tells the
+ * user to speak, beeps and vibrates when the microphone opens, and then waits for a real answer.
+ *
+ * It never picks an answer by itself. If nothing is heard it says so and asks again; if something
+ * is heard but not understood it repeats back what it heard and asks again. After three misses it
+ * pauses for a few seconds and asks again, for as long as the screen is open, so a blind user is
+ * never left on a screen that only a tap can leave. Saying "repeat" says the question again.
+ *
+ * [interpret] turns what was heard (or the label of a tapped sheet button) into an answer, or null.
  */
+suspend fun <T : Any> AppContainer.converse(
+    prompt: String,
+    hint: String,
+    buttons: List<String> = emptyList(),
+    interpret: suspend (String) -> T?,
+): T {
+    val locale = { currentLanguage().locale }
+    try {
+        listener.show(hint, buttons)
+        speaker.speak(prompt + " " + text(R.string.speak_now))
+        var misses = 0
+        while (true) {
+            if (!canListen()) {
+                // No microphone (or no speech service): the sheet buttons and the screen's own buttons still work.
+                val tapped = listener.awaitTap(hint, buttons, 60_000)
+                if (tapped != null) interpret(tapped)?.let { haptics.tick(); return it }
+                if (buttons.isEmpty()) delay(60_000)
+                continue
+            }
+            val heard = listener.listen(locale(), hint, buttons)
+            if (heard != null) {
+                val answer = interpret(heard)
+                if (answer != null) { haptics.tick(); return answer }
+                if (VoiceCommands.has(heard, VoiceCommands.Command.REPEAT)) {
+                    speaker.speak(prompt + " " + text(R.string.speak_now))
+                    continue
+                }
+            }
+            misses++
+            if (listener.lastFailed) {
+                // Voice input is not working on this phone right now: wait for a tap, then try the voice again.
+                if (buttons.isNotEmpty()) {
+                    listener.awaitTap(hint, buttons, 20_000)?.let { tapped -> interpret(tapped)?.let { haptics.tick(); return it } }
+                } else {
+                    delay(15_000)
+                }
+                continue
+            }
+            if (misses % 3 == 0) {
+                speaker.speak(text(R.string.wait_then_ask))
+                delay(8_000)
+                listener.show(hint, buttons)
+                speaker.speak(prompt + " " + text(R.string.speak_now))
+            } else if (heard == null) {
+                speaker.speak(text(R.string.didnt_hear, hint))
+            } else {
+                speaker.speak(text(R.string.heard_unclear, heard, hint))
+            }
+        }
+    } finally {
+        listener.hide()
+    }
+}
+
+/** Picks one of [options] by voice (or by tapping its sheet button when [showButtons]). */
 suspend fun AppContainer.askChoice(
     prompt: String,
     hint: String,
     options: List<VoiceOption>,
     showButtons: Boolean = false,
-    retries: Int = 1,
-): VoiceOption? {
-    if (canListen()) listener.show(hint, if (showButtons) options.map { it.label } else emptyList())
-    speaker.speak(prompt)
-    if (!canListen()) return null
-    for (attempt in 0..retries) {
-        if (attempt > 0) speaker.speak(text(R.string.didnt_catch_choice))
-        val heard = listener.listen(currentLanguage().locale, hint, if (showButtons) options.map { it.label } else emptyList())
-            ?: continue
-        options.firstOrNull { it.label == heard }?.let { return it }
-        val lower = " " + heard.lowercase(Locale.ROOT) + " "
-        options.firstOrNull { o -> o.words.any { w -> lower.contains(w.lowercase(Locale.ROOT)) } }?.let { return it }
-    }
-    return null
+    extra: suspend (String) -> VoiceOption? = { null },
+): VoiceOption = converse(prompt, hint, if (showButtons) options.map { it.label } else emptyList()) { heard ->
+    matchOption(heard, options) ?: extra(heard)
 }
 
-/** Yes/no question. Returns null when nothing was understood. */
-suspend fun AppContainer.askYesNo(question: String): Boolean? {
+/** The option whose label was tapped, or the only option whose words were said. Null when unclear. */
+fun matchOption(heard: String, options: List<VoiceOption>): VoiceOption? {
+    options.firstOrNull { it.label == heard }?.let { return it }
+    // The option with the longest matching phrase wins, so "very fast" beats "fast". A tie is unclear.
+    val scored = options.mapNotNull { o ->
+        val best = (o.words + o.label).filter { VoiceCommands.says(heard, it) }.maxOfOrNull { it.length }
+        best?.let { o to it }
+    }
+    val top = scored.maxOfOrNull { it.second } ?: return null
+    return scored.filter { it.second == top }.singleOrNull()?.first
+}
+
+/** A yes/no question. Never answers itself: it keeps asking until it hears yes or no. */
+suspend fun AppContainer.askYesNo(question: String): Boolean {
     val yes = text(R.string.yes)
     val no = text(R.string.no)
-    listener.show(text(R.string.hint_yes_no), listOf(yes, no))
-    speaker.speak(question)
-    // Without a microphone the sheet's Yes/No buttons still answer.
-    repeat(if (canListen()) 2 else 1) { attempt ->
-        if (attempt > 0) speaker.speak(text(R.string.didnt_catch))
-        val heard = listener.listen(currentLanguage().locale, text(R.string.hint_yes_no), listOf(yes, no))
-        when {
-            heard == yes -> return true
-            heard == no -> return false
-        }
-        when (VoiceCommands.parse(heard, listOf(VoiceCommands.Command.YES, VoiceCommands.Command.NO))) {
-            VoiceCommands.Command.YES -> return true
-            VoiceCommands.Command.NO -> return false
-            else -> {}
+    return converse(question, text(R.string.hint_yes_no), listOf(yes, no)) { heard ->
+        when (heard) {
+            yes -> true
+            no -> false
+            else -> VoiceCommands.yesNo(heard)
         }
     }
-    return null
+}
+
+/**
+ * Reads [info], then asks "Do you want to continue?". Yes or "continue" goes on; no reads [info] again.
+ * Saying "continue" while the info is being asked about also goes on.
+ */
+suspend fun AppContainer.readThenContinue(info: String, alreadySaid: Boolean = false) {
+    var say = if (alreadySaid) "" else info
+    while (true) {
+        val yes = text(R.string.yes)
+        val no = text(R.string.no)
+        val go = converse("$say ${text(R.string.ask_continue)}".trim(), text(R.string.hint_continue), listOf(yes, no)) { heard ->
+            when (heard) {
+                yes -> true
+                no -> false
+                else -> VoiceCommands.yesNo(heard)
+            }
+        }
+        if (go) return
+        speaker.speak(text(R.string.continue_no))
+        say = info
+    }
 }

@@ -65,9 +65,17 @@ import com.akshi.app.data.AppLanguage
 import com.akshi.app.data.AppTheme
 import com.akshi.app.domain.Allergens
 import com.akshi.app.scan.allergenLabel
+import com.akshi.app.speech.VoiceCommands
+import com.akshi.app.speech.VoiceCommands.Command
 import com.akshi.app.ui.VoiceOption
+import com.akshi.app.ui.accountName
 import com.akshi.app.ui.askChoice
-import com.akshi.app.ui.canListen
+import com.akshi.app.ui.askYesNo
+import com.akshi.app.ui.converse
+import com.akshi.app.ui.googleAccountPicker
+import com.akshi.app.ui.readThenContinue
+import com.akshi.app.ui.rememberActivityResult
+import com.akshi.app.ui.rememberPermissionRequest
 import com.akshi.app.ui.components.AkshiEye
 import com.akshi.app.ui.components.AkshiWordmark
 import com.akshi.app.ui.components.Aperture
@@ -80,6 +88,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import com.akshi.app.ui.theme.Akshi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val STEPS = 7
@@ -88,6 +97,10 @@ private const val STEPS = 7
  * Voice-led onboarding, run once:
  * Welcome, Language, Camera and microphone, How to scan, Allergens, Sign in, Done.
  * (Reem: no Theme step; the app starts in Light and the theme changes only in Settings.)
+ *
+ * Every step works fully by voice (Reem, Dec 10: "they are blind"): it reads the screen, opens the
+ * listening sheet with a beep, and moves on only when the user says yes or continue. It never
+ * picks an answer by itself. The on-screen buttons still work for sighted helpers and TalkBack.
  */
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
@@ -119,13 +132,10 @@ private fun StepLayout(
     icon: ImageVector?,
     title: String,
     body: String,
-    spoken: String,
     tapToContinue: (() -> Unit)? = null,
     hero: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit = {},
 ) {
-    val c = LocalContext.current.container
-    LaunchedEffect(spoken) { c.speaker.speak(spoken) }
     val tapMod = if (tapToContinue != null) {
         Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = tapToContinue)
     } else Modifier
@@ -153,10 +163,22 @@ private fun StepLayout(
 
 @Composable
 private fun WelcomeStep(next: () -> Unit) {
+    val c = LocalContext.current.container
+    val askPermission = rememberPermissionRequest()
     val title = stringResource(R.string.welcome_title)
     val body = stringResource(R.string.welcome_body)
+    LaunchedEffect(Unit) {
+        c.speaker.speak("$title. $body")
+        // Voice answers need the microphone, so ask for it first (the camera is asked for later).
+        if (!c.listener.hasPermission) {
+            c.speaker.speak(c.text(R.string.mic_first))
+            askPermission(arrayOf(Manifest.permission.RECORD_AUDIO))
+        }
+        c.readThenContinue("$title. $body", alreadySaid = true)
+        next()
+    }
     StepLayout(
-        icon = null, title = title, body = body, spoken = "$title. $body", tapToContinue = next,
+        icon = null, title = title, body = body, tapToContinue = next,
         hero = {
             val hero = screenFraction(0.50f, 150.dp, 240.dp)
             Aperture(hero) { AkshiEye(Modifier.width(hero * 0.55f)) }
@@ -167,40 +189,44 @@ private fun WelcomeStep(next: () -> Unit) {
     }
 }
 
+private val languageOptions = listOf(
+    VoiceOption("en", "English", listOf("english", "angrezi", "inglish", "इंग्लिश", "अंग्रेज़ी", "अंग्रेजी", "ਇੰਗਲਿਸ਼", "ਅੰਗਰੇਜ਼ੀ")),
+    VoiceOption("hi", "हिन्दी", listOf("hindi", "हिंदी", "हिन्दी", "ਹਿੰਦੀ")),
+    VoiceOption("pa", "ਪੰਜਾਬੀ", listOf("punjabi", "panjabi", "पंजाबी", "ਪੰਜਾਬੀ")),
+)
+
+/** Picks the app language by voice: "English", "Hindi" or "Punjabi", then confirms before going on. */
+suspend fun com.akshi.app.AppContainer.chooseLanguageByVoice(prompt: String) {
+    while (true) {
+        val picked = askChoice(prompt, text(R.string.language_body), languageOptions)
+        val lang = AppLanguage.fromTag(picked.id)
+        settingsRepo.setLanguage(lang)
+        settings.first { it?.language == lang }
+        speaker.setLanguage(lang.locale)
+        speaker.speak(text(R.string.language_chosen))
+        if (askYesNo(text(R.string.ask_continue))) return
+    }
+}
+
 @Composable
 private fun LanguageStep(next: () -> Unit) {
     val c = LocalContext.current.container
-    val scope = rememberCoroutineScope()
     val settings by c.settings.collectAsState()
     val current = settings?.language ?: AppLanguage.ENGLISH
     val title = stringResource(R.string.language_title)
     val body = stringResource(R.string.language_body)
-    fun pick(lang: AppLanguage) {
-        scope.launch {
-            c.settingsRepo.setLanguage(lang)
-            delay(150)
-            c.speaker.speak(c.strings(lang).getString(R.string.language_chosen))
-        }
-    }
     LaunchedEffect(Unit) {
-        if (!c.canListen()) return@LaunchedEffect
-        delay(200)
-        val picked = c.askChoice(
-            "$title. $body", body,
-            listOf(
-                VoiceOption("en", "English", listOf("english", "angrezi", "अंग्रेज़ी", "अंग्रेजी", "ਅੰਗਰੇਜ਼ੀ")),
-                VoiceOption("hi", "हिन्दी", listOf("hindi", "हिंदी", "हिन्दी", "ਹਿੰਦੀ")),
-                VoiceOption("pa", "ਪੰਜਾਬੀ", listOf("punjabi", "panjabi", "पंजाबी", "ਪੰਜਾਬੀ")),
-            ),
-        )
-        if (picked != null) {
-            pick(AppLanguage.fromTag(picked.id)); delay(1800); next()
-        }
+        c.chooseLanguageByVoice(c.text(R.string.language_prompt))
+        next()
     }
-    StepLayout(Icons.Rounded.Translate, title, body, spoken = if (c.canListen()) "" else "$title. $body") {
-        OptionRow("English", { pick(AppLanguage.ENGLISH) }, selected = current == AppLanguage.ENGLISH)
-        OptionRow("हिन्दी", { pick(AppLanguage.HINDI) }, value = "Hindi", selected = current == AppLanguage.HINDI)
-        OptionRow("ਪੰਜਾਬੀ", { pick(AppLanguage.PUNJABI) }, value = "Punjabi", selected = current == AppLanguage.PUNJABI)
+    // A tap on a row answers the spoken question, exactly like saying the language.
+    StepLayout(Icons.Rounded.Translate, title, body) {
+        languageOptions.forEach { o ->
+            val lang = AppLanguage.fromTag(o.id)
+            OptionRow(o.label, { c.listener.answerByTap(o.label) },
+                value = when (lang) { AppLanguage.HINDI -> "Hindi"; AppLanguage.PUNJABI -> "Punjabi"; else -> null },
+                selected = current == lang)
+        }
         Spacer(Modifier.height(8.dp))
         PillButton(stringResource(R.string.continue_label), next)
     }
@@ -208,30 +234,55 @@ private fun LanguageStep(next: () -> Unit) {
 
 @Composable
 private fun PermissionStep(next: () -> Unit) {
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { next() }
+    val c = LocalContext.current.container
+    val askPermission = rememberPermissionRequest()
     val title = stringResource(R.string.permission_title)
     val body = stringResource(R.string.permission_body)
-    StepLayout(Icons.Rounded.CameraAlt, title, body, spoken = "$title. $body") {
+    val permissions = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+    LaunchedEffect(Unit) {
+        // Read the screen, then open the phone's permission question straight away (no tap needed first).
+        c.speaker.speak("$title. $body ${c.text(R.string.permission_spoken)}")
+        var result = askPermission(permissions)
+        if (result[Manifest.permission.CAMERA] == false) {
+            c.speaker.speak(c.text(R.string.permission_denied))
+            result = askPermission(permissions)
+        }
+        next()
+    }
+    StepLayout(Icons.Rounded.CameraAlt, title, body) {
         OptionRow(stringResource(R.string.permission_camera), {}, icon = Icons.Rounded.CameraAlt)
         OptionRow(stringResource(R.string.permission_mic), {}, icon = Icons.Rounded.Mic)
         Spacer(Modifier.height(8.dp))
-        PillButton(stringResource(R.string.allow), {
-            launcher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
-        })
+        PillButton(stringResource(R.string.continue_label), next)
     }
 }
 
 @Composable
 private fun HowToStep(next: () -> Unit) {
+    val c = LocalContext.current.container
     val title = stringResource(R.string.howto_title)
     val body = stringResource(R.string.howto_body)
     val gestures = stringResource(R.string.howto_gestures)
-    StepLayout(Icons.Rounded.Vibration, title, body, spoken = "$title. $body $gestures", tapToContinue = next) {
+    LaunchedEffect(Unit) {
+        c.readThenContinue("$title. $body $gestures")
+        next()
+    }
+    StepLayout(Icons.Rounded.Vibration, title, body, tapToContinue = next) {
         Text(gestures, color = Akshi.colors.textSecondary, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
         PillButton(stringResource(R.string.continue_label), next)
     }
 }
 
+private sealed interface AllergenAnswer {
+    data class Found(val ids: Set<String>) : AllergenAnswer
+    data object Yes : AllergenAnswer
+    data object Done : AllergenAnswer
+}
+
+/**
+ * Reem: the allergens the user says are added; "no" (or "continue") moves on.
+ * After each one Akshi asks "Any other allergies?" until the user says no.
+ */
 @Composable
 private fun AllergenStep(next: () -> Unit) {
     val c = LocalContext.current.container
@@ -241,23 +292,41 @@ private fun AllergenStep(next: () -> Unit) {
     val title = stringResource(R.string.allergens_title)
     val body = stringResource(R.string.allergens_onboarding_body)
     LaunchedEffect(Unit) {
-        // Reem: allergens the user says are added; if none are said, onboarding just continues.
-        if (!c.canListen()) { c.speaker.speak("$title. $body"); return@LaunchedEffect }
-        c.listener.show(c.text(R.string.hint_allergens))
-        c.speaker.speak("$title. $body")
-        val heard = c.listener.listen(c.currentLanguage().locale, c.text(R.string.hint_allergens))
-        val found = Allergens.fromSpeech(heard ?: "")
-        if (found.isNotEmpty()) {
-            c.settingsRepo.setAllergens(chosen + found)
-            val names = found.joinToString(", ") { c.text(allergenLabel(it)) }
-            c.haptics.success()
-            c.speaker.speak(c.text(R.string.allergens_saved, names))
-        } else {
-            c.speaker.speak(c.text(R.string.allergens_none_saved))
+        val noLabel = c.text(R.string.no)
+        var prompt = "$title. $body"
+        val added = mutableSetOf<String>()
+        while (true) {
+            val answer: AllergenAnswer = c.converse(prompt, c.text(R.string.hint_allergen_or_no), listOf(noLabel)) { heard ->
+                val found = Allergens.fromSpeech(heard)
+                when {
+                    found.isNotEmpty() -> AllergenAnswer.Found(found)
+                    heard == noLabel -> AllergenAnswer.Done
+                    VoiceCommands.has(heard, Command.DONE) || VoiceCommands.has(heard, Command.CONTINUE) -> AllergenAnswer.Done
+                    VoiceCommands.yesNo(heard) == false -> AllergenAnswer.Done
+                    VoiceCommands.yesNo(heard) == true -> AllergenAnswer.Yes
+                    else -> null
+                }
+            }
+            when (answer) {
+                is AllergenAnswer.Found -> {
+                    added += answer.ids
+                    val current = c.settingsRepo.settings.first().allergens
+                    c.settingsRepo.setAllergens(current + answer.ids)
+                    c.haptics.success()
+                    prompt = c.text(R.string.allergens_any_more, answer.ids.joinToString(", ") { c.text(allergenLabel(it)) })
+                }
+                AllergenAnswer.Yes -> prompt = c.text(R.string.allergens_say_now)
+                AllergenAnswer.Done -> break
+            }
         }
-        delay(300); next()
+        val all = c.settingsRepo.settings.first().allergens
+        c.speaker.speak(
+            if (all.isEmpty()) c.text(R.string.allergens_none_saved)
+            else c.text(R.string.allergens_saved, all.joinToString(", ") { c.text(allergenLabel(it)) })
+        )
+        next()
     }
-    StepLayout(Icons.Rounded.Shield, title, body, spoken = "") {
+    StepLayout(Icons.Rounded.Shield, title, body) {
         Allergens.all.forEach { a ->
             val selected = a.id in chosen
             OptionRow(stringResource(allergenLabel(a.id)), {
@@ -269,32 +338,29 @@ private fun AllergenStep(next: () -> Unit) {
     }
 }
 
+/** Google, phone number or not now, all by voice. The phone number is said, read back and confirmed. */
 @Composable
 private fun SignInStep(next: () -> Unit) {
     val c = LocalContext.current.container
     val scope = rememberCoroutineScope()
+    val openForResult = rememberActivityResult()
     var phoneMode by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf("") }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val name = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-        if (result.resultCode == Activity.RESULT_OK && name != null) {
-            scope.launch {
-                c.settingsRepo.setAccount(Account("google", name))
-                c.speaker.speak(c.text(R.string.signed_in_as, name))
-                next()
-            }
-        }
-    }
     val title = stringResource(R.string.signin_title)
     val body = stringResource(R.string.signin_body)
-    StepLayout(Icons.Rounded.AccountCircle, title, body, spoken = "$title. $body") {
+    val googleLabel = stringResource(R.string.signin_google)
+    val phoneLabel = stringResource(R.string.signin_phone)
+    val notNowLabel = stringResource(R.string.not_now)
+    LaunchedEffect(Unit) {
+        signInByVoice(c, openForResult, onPhoneMode = { phoneMode = it }, onPhoneHeard = { phone = it })
+        next()
+    }
+    StepLayout(Icons.Rounded.AccountCircle, title, body) {
         if (!phoneMode) {
-            OptionRow(stringResource(R.string.signin_google), {
-                picker.launch(AccountManager.newChooseAccountIntent(null, null, arrayOf("com.google"), null, null, null, null))
-            }, icon = Icons.Rounded.AccountCircle)
-            OptionRow(stringResource(R.string.signin_phone), { phoneMode = true }, icon = Icons.Rounded.Phone)
+            OptionRow(googleLabel, { c.listener.answerByTap(googleLabel) }, icon = Icons.Rounded.AccountCircle)
+            OptionRow(phoneLabel, { c.listener.answerByTap(phoneLabel) }, icon = Icons.Rounded.Phone)
             Spacer(Modifier.height(8.dp))
-            PillButton(stringResource(R.string.not_now), next, secondary = true)
+            PillButton(notNowLabel, next, secondary = true)
         } else {
             val colors = Akshi.colors
             OutlinedTextField(
@@ -314,9 +380,8 @@ private fun SignInStep(next: () -> Unit) {
             PillButton(stringResource(R.string.continue_label), {
                 if (phone.count { it.isDigit() } >= 10) {
                     scope.launch {
-                        // Read the number back digit by digit so it can be checked by ear.
-                        c.speaker.speak(c.text(R.string.phone_read_back, phone.toCharArray().joinToString(" ")))
                         c.settingsRepo.setAccount(Account("phone", phone))
+                        c.speaker.speak(c.text(R.string.phone_read_back, phone.toCharArray().joinToString(" ")))
                         next()
                     }
                 } else {
@@ -324,6 +389,59 @@ private fun SignInStep(next: () -> Unit) {
                 }
             })
             PillButton(stringResource(R.string.back), { phoneMode = false }, secondary = true)
+        }
+    }
+}
+
+/** The spoken sign-in conversation. Used by onboarding and by the Profile screen. Returns true when signed in. */
+suspend fun signInByVoice(
+    c: com.akshi.app.AppContainer,
+    openForResult: suspend (android.content.Intent) -> androidx.activity.result.ActivityResult,
+    onPhoneMode: (Boolean) -> Unit = {},
+    onPhoneHeard: (String) -> Unit = {},
+): Boolean {
+    val options = listOf(
+        VoiceOption("google", c.text(R.string.signin_google), listOf("google", "gmail", "गूगल", "जीमेल", "ਗੂਗਲ", "ਜੀਮੇਲ")),
+        VoiceOption("phone", c.text(R.string.signin_phone), listOf("phone", "phone number", "number", "mobile", "फ़ोन", "फोन",
+            "नंबर", "मोबाइल", "ਫ਼ੋਨ", "ਫੋਨ", "ਨੰਬਰ", "ਮੋਬਾਈਲ")),
+        VoiceOption("skip", c.text(R.string.not_now), VoiceCommands.wordsFor(Command.NO) + VoiceCommands.wordsFor(Command.CONTINUE) +
+            listOf("later", "baad mein", "बाद में", "ਬਾਅਦ ਵਿੱਚ")),
+    )
+    while (true) {
+        val choice = c.askChoice(c.text(R.string.signin_spoken), c.text(R.string.hint_signin), options)
+        when (choice.id) {
+            "google" -> {
+                c.speaker.speak(c.text(R.string.google_picker_spoken))
+                val name = openForResult(googleAccountPicker()).accountName()
+                if (name != null) {
+                    c.settingsRepo.setAccount(Account("google", name))
+                    c.haptics.success()
+                    c.speaker.speak(c.text(R.string.signed_in_as, name))
+                    return true
+                }
+            }
+            "phone" -> {
+                onPhoneMode(true)
+                while (true) {
+                    val digits: String = c.converse(c.text(R.string.phone_say), c.text(R.string.hint_phone)) { heard ->
+                        if (VoiceCommands.has(heard, Command.BACK)) "back"
+                        else VoiceCommands.digitsOf(heard).takeIf { it.length >= 10 }?.takeLast(10)
+                    }
+                    if (digits == "back") break
+                    onPhoneHeard(digits)
+                    if (c.askYesNo(c.text(R.string.phone_confirm, digits.toCharArray().joinToString(" ")))) {
+                        c.settingsRepo.setAccount(Account("phone", digits))
+                        c.haptics.success()
+                        c.speaker.speak(c.text(R.string.phone_saved))
+                        return true
+                    }
+                }
+                onPhoneMode(false)
+            }
+            else -> {
+                c.speaker.speak(c.text(R.string.skipped_signin))
+                return false
+            }
         }
     }
 }
@@ -336,10 +454,10 @@ private fun DoneStep(onFinished: () -> Unit) {
     LaunchedEffect(Unit) {
         c.settingsRepo.setOnboarded(true)
         c.speaker.speak("$title. $body")
-        delay(800)
+        delay(300)
         onFinished()
     }
-    StepLayout(Icons.Rounded.TaskAlt, title, body, spoken = "", tapToContinue = onFinished) {
+    StepLayout(Icons.Rounded.TaskAlt, title, body, tapToContinue = onFinished) {
         PillButton(stringResource(R.string.start_scanning), onFinished)
     }
 }

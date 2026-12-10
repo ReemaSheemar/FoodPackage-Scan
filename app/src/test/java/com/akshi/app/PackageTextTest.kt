@@ -34,4 +34,24 @@ class PackageTextTest {
         assertTrue(b.company!!.startsWith("Good Foods"))
         assertTrue(b.bestBefore!!.startsWith("9 months"))
     }
+
+    @Test fun biscoffReadsCompanyAndDescription() {
+        val lines = listOf(
+            TextLine("Lotus", 40, 10),
+            TextLine("Biscoff", 120, 60),
+            TextLine("The original caramelised biscuit", 30, 200),
+            TextLine("250g", 20, 300),
+        )
+        val f = PackageText.front(lines, lines.joinToString("\n") { it.text })
+        assertEquals("Biscoff", f.name)
+        assertEquals("Lotus", f.brand)
+        assertEquals(listOf("The original caramelised biscuit"), f.description)
+        assertEquals("250 grams", f.quantity)
+    }
+
+    @Test fun knownMakerWhenLogoIsNotRead() {
+        val lines = listOf(TextLine("Biscoff", 120, 60), TextLine("The original caramelised biscuit", 30, 200))
+        val f = PackageText.front(lines, lines.joinToString("\n") { it.text })
+        assertEquals("Lotus", f.brand)
+    }
 }

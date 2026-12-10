@@ -1,6 +1,12 @@
 package com.akshi.app
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.CompletableDeferred
+import java.util.Locale
 import android.content.ContextWrapper
 import android.content.res.Resources
 import android.os.Bundle
@@ -38,10 +44,37 @@ import com.akshi.app.ui.theme.LightColors
 import com.akshi.app.ui.theme.colorsFor
 
 class MainActivity : ComponentActivity() {
+    private var voiceResult: CompletableDeferred<String?>? = null
+
+    /** The phone's own voice-typing screen, used when the built-in recognisers don't work on this phone. */
+    private val voiceInput = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        voiceResult?.complete(if (r.resultCode == RESULT_OK) text else null)
+    }
+
+    private val systemDialog: suspend (Locale) -> String? = { locale ->
+        val deferred = CompletableDeferred<String?>()
+        voiceResult = deferred
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale.toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_PROMPT, container.listener.ui.value.hint)
+        }
+        try {
+            voiceInput.launch(intent)
+            deferred.await()
+        } catch (e: ActivityNotFoundException) {
+            null
+        } finally {
+            voiceResult = null
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val c = container
+        c.listener.systemDialog = systemDialog
         setContent {
             val settings by c.settings.collectAsState()
             val language = settings?.language ?: AppLanguage.ENGLISH
@@ -66,6 +99,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (container.listener.systemDialog === systemDialog) container.listener.systemDialog = null
         if (isFinishing) container.speaker.stop()
         super.onDestroy()
     }

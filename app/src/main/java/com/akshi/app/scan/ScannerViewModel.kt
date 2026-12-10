@@ -19,6 +19,7 @@ import com.akshi.app.domain.ProductReport
 import com.akshi.app.domain.Side
 import com.akshi.app.speech.VoiceCommands
 import com.akshi.app.speech.VoiceCommands.Command
+import com.akshi.app.ui.converse
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -240,14 +241,17 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         lastReadText = frame.text
         val known = session.known
         val sentence = buildString {
-            if (known != null) {
-                append(nameSentence(known))
-            } else if (front.brand != null && !front.name.contains(front.brand, ignoreCase = true)) {
-                append(t(R.string.product_by, front.name, front.brand))
+            // Reem: read the company and the description too ("Biscoff, by Lotus. The original caramelised biscuit.").
+            val brand = known?.brand?.takeIf { it.isNotBlank() } ?: front.brand
+            val name = known?.name?.takeIf { it.isNotBlank() } ?: front.name
+            if (brand != null && !name.contains(brand, ignoreCase = true)) {
+                append(t(R.string.product_by, name, brand))
             } else {
-                append(t(R.string.product_name, front.name))
+                append(t(R.string.product_name, name))
             }
-            if (known == null && front.quantity != null) append(' ').append(t(R.string.product_quantity, front.quantity))
+            front.description.forEach { append(' ').append(t(R.string.product_also, it)) }
+            val qty = known?.quantity?.takeIf { it.isNotBlank() } ?: front.quantity
+            if (qty != null) append(' ').append(t(R.string.product_quantity, qty))
             // Allergen words printed on the front ("with peanuts") still count.
             val user = c.settings.value?.allergens ?: emptySet()
             val onFront = Allergens.scanText(frame.text).contains intersect user
@@ -259,13 +263,13 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
             if (known != null && known.ingredients.isNotBlank() && session.back == null) {
                 append(' ').append(allergenSentence(ProductReport.evaluate(known, user)))
             }
-            if (!hintGiven) { hintGiven = true; append(' ').append(t(R.string.details_hint)) }
         }
         lastDetails = buildString {
             append(sentence)
             if (front.prominent.size > 1) append(' ').append(t(R.string.package_says, front.prominent.joinToString(", ")))
         }
         speakResult(sentence)
+        if (!offerRepeat()) return
         if (session.back == null) askOtherSide(Expect.BACK) else finish()
     }
 
@@ -305,6 +309,7 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
             if (product.ingredients.isNotBlank()) append(' ').append(t(R.string.ingredients_say, product.ingredients))
         }
         speakResult(sentence)
+        if (!offerRepeat()) return
         if (session.front == null && session.known == null) askOtherSide(Expect.FRONT) else finish()
     }
 
@@ -380,29 +385,35 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         }
     }
 
-    /** true = yes, false = no, null = the user asked for the menu (already opened). */
+    /** Reem: after reading, ask "Do you want to hear it again?" and repeat until the user says no. */
+    private suspend fun offerRepeat(): Boolean {
+        while (true) {
+            val again = askYesNo(t(R.string.ask_hear_again)) ?: return false
+            if (!again) return true
+            c.speaker.speak(lastSpoken)
+        }
+    }
+
+    /**
+     * true = yes, false = no, null = the user asked for the menu (already opened).
+     * It never answers by itself: silence or unclear speech makes Akshi ask again.
+     */
     private suspend fun askYesNo(question: String): Boolean? {
         val yesWord = t(R.string.yes)
         val noWord = t(R.string.no)
-        repeat(2) { attempt ->
-            // The sheet opens while the question is spoken, then listens straight after.
-            c.listener.show(t(R.string.hint_yes_no), listOf(yesWord, noWord))
-            c.speaker.speak(if (attempt == 0) question else t(R.string.didnt_catch))
-            val heard = c.listener.listen(c.currentLanguage().locale, t(R.string.hint_yes_no), listOf(yesWord, noWord))
-            val cmd = when (heard) {
-                yesWord -> Command.YES
-                noWord -> Command.NO
-                else -> VoiceCommands.parse(heard, listOf(Command.YES, Command.NO, Command.MENU, Command.REPEAT))
-            }
-            when (cmd) {
-                Command.YES -> { c.haptics.tick(); return true }
-                Command.NO -> return false
-                Command.MENU -> { openMenu(); return null }
-                Command.REPEAT -> { repeat(); c.speaker.awaitSilence() }
-                else -> {}
+        val answer: Int = c.converse(question, t(R.string.hint_yes_no), listOf(yesWord, noWord)) { heard ->
+            when {
+                heard == yesWord -> 1
+                heard == noWord -> 0
+                VoiceCommands.has(heard, Command.MENU) -> 2
+                else -> VoiceCommands.yesNo(heard)?.let { if (it) 1 else 0 }
             }
         }
-        return false
+        return when (answer) {
+            1 -> true
+            0 -> false
+            else -> { openMenu(); null }
+        }
     }
 
     private fun continueScanning() {

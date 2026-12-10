@@ -46,6 +46,8 @@ class AppContainer(val app: Application) {
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     fun start() {
+        // Blind users can't see the sheet: every time the microphone opens there is a beep and a short vibration.
+        listener.onMicOpened = { haptics.tick() }
         var problemsSpoken = 0
         listener.onProblem = { problem ->
             haptics.problem()
