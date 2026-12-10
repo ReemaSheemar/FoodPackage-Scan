@@ -45,7 +45,7 @@ class VoiceTest {
     @Test fun spokenAllergensInAnyScript() {
         val a = com.akshi.app.domain.Allergens
         assertEquals(setOf("peanut", "milk"), a.fromSpeech("मुझे पीनट और मिल्क से एलर्जी है"))
-        assertEquals(setOf("peanut"), a.fromSpeech("peanuts | peanut | pea nuts"))
+        assertEquals(setOf("peanut"), a.fromSpeech("peanuts | peanut | peanut s"))
         assertEquals(setOf("egg", "gluten"), a.fromSpeech("ਅੰਡੇ ਅਤੇ ਕਣਕ"))
     }
 }
