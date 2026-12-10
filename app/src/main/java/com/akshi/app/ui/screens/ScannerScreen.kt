@@ -111,9 +111,10 @@ fun ScannerScreen(vm: ScannerViewModel, onMenu: () -> Unit, onNeedPermission: ()
             }
             .combinedClickable(
                 onClickLabel = repeatLabel,
-                onLongClickLabel = menuLabel,
-                onDoubleClick = { vm.details() },
-                onLongClick = { vm.openMenu() },
+                onLongClickLabel = detailsLabel,
+                // Reem: double tap opens the menu; press and hold reads more details.
+                onDoubleClick = { vm.openMenuGesture() },
+                onLongClick = { vm.details() },
                 onClick = { vm.repeat() },
             ),
     ) {

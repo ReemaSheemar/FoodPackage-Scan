@@ -19,7 +19,7 @@ import com.akshi.app.domain.ProductReport
 import com.akshi.app.domain.Side
 import com.akshi.app.speech.VoiceCommands
 import com.akshi.app.speech.VoiceCommands.Command
-import com.akshi.app.ui.converse
+import com.akshi.app.ui.askYesNo
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -110,11 +110,21 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
     // ---- gestures ----
 
     fun repeat() {
+        // With TalkBack on, its double tap arrives here as a click: let it answer the question.
+        if (c.taps.waiting) { if (c.taps.tap()) c.haptics.tick(); return }
+        // A tap that answered a question is not also a "repeat".
+        if (SystemClock.elapsedRealtime() - c.taps.answeredAt < 1500) return
         if (lastSpoken.isNotBlank()) say(lastSpoken) else say(t(R.string.scanner_intro))
     }
 
     fun details() {
         if (lastDetails.isNotBlank()) say(lastDetails) else say(t(R.string.no_details_yet))
+    }
+
+    /** Double tap on the scanner. Ignored right after a tap answered a question. */
+    fun openMenuGesture() {
+        if (SystemClock.elapsedRealtime() - c.taps.answeredAt < 1000) return
+        openMenu()
     }
 
     fun openMenu() {
@@ -394,27 +404,8 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel(), ScanListener 
         }
     }
 
-    /**
-     * true = yes, false = no, null = the user asked for the menu (already opened).
-     * It never answers by itself: silence or unclear speech makes Akshi ask again.
-     */
-    private suspend fun askYesNo(question: String): Boolean? {
-        val yesWord = t(R.string.yes)
-        val noWord = t(R.string.no)
-        val answer: Int = c.converse(question, t(R.string.hint_yes_no), listOf(yesWord, noWord)) { heard ->
-            when {
-                heard == yesWord -> 1
-                heard == noWord -> 0
-                VoiceCommands.has(heard, Command.MENU) -> 2
-                else -> VoiceCommands.yesNo(heard)?.let { if (it) 1 else 0 }
-            }
-        }
-        return when (answer) {
-            1 -> true
-            0 -> false
-            else -> { openMenu(); null }
-        }
-    }
+    /** Reem (Dec 10 evening): tap anywhere = yes, waiting = no. The menu is a double tap. */
+    private suspend fun askYesNo(question: String): Boolean? = c.askYesNo(question)
 
     private fun continueScanning() {
         stableFrames = 0

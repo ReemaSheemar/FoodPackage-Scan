@@ -6,7 +6,10 @@ import androidx.core.content.ContextCompat
 import com.akshi.app.AppContainer
 import com.akshi.app.R
 import com.akshi.app.speech.VoiceCommands
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.selects.select
 
 /** A spoken choice: what is shown on the sheet and the words that pick it. */
 data class VoiceOption(val id: String, val label: String, val words: List<String>)
@@ -103,37 +106,48 @@ fun matchOption(heard: String, options: List<VoiceOption>): VoiceOption? {
     return scored.filter { it.second == top }.singleOrNull()?.first
 }
 
-/** A yes/no question. Never answers itself: it keeps asking until it hears yes or no. */
-suspend fun AppContainer.askYesNo(question: String): Boolean {
-    val yes = text(R.string.yes)
-    val no = text(R.string.no)
-    return converse(question, text(R.string.hint_yes_no), listOf(yes, no)) { heard ->
-        when (heard) {
-            yes -> true
-            no -> false
-            else -> VoiceCommands.yesNo(heard)
+// ---- Tap answers (Reem, Dec 10 evening): tap anywhere = continue / yes; waiting = no. ----
+
+/** Says [prompt]; true if the screen is tapped while it is said or within [waitMs] after it. */
+suspend fun AppContainer.speakAndWaitForTap(prompt: String, waitMs: Long): Boolean {
+    listener.hide()
+    val d = taps.arm()
+    try {
+        return coroutineScope {
+            val speech = async { speaker.speak(prompt); delay(waitMs); false }
+            select<Boolean> {
+                d.onAwait { speech.cancel(); true }
+                speech.onAwait { it }
+            }
         }
+    } finally {
+        taps.disarm(d)
+    }
+}
+
+/** A yes/no question: tap anywhere for yes; waiting about [waitMs] means no. */
+suspend fun AppContainer.askYesNo(question: String, waitMs: Long = 7_000): Boolean =
+    speakAndWaitForTap("$question ${text(R.string.tap_yes)}", waitMs)
+
+/** Reads [info], then waits until the screen is tapped ("tap anywhere to continue"), reminding every 15 seconds. */
+suspend fun AppContainer.readThenContinue(info: String, alreadySaid: Boolean = false) {
+    var say = if (alreadySaid) text(R.string.tap_continue) else "$info ${text(R.string.tap_continue)}".trim()
+    while (!speakAndWaitForTap(say, 15_000)) {
+        say = text(R.string.tap_continue)
     }
 }
 
 /**
- * Reads [info], then asks "Do you want to continue?". Yes or "continue" goes on; no reads [info] again.
- * Saying "continue" while the info is being asked about also goes on.
+ * Reads [intro], then reads the options one by one; tapping anywhere while (or just after) an option
+ * is read picks it. After [rounds] times through the list with no tap it returns null.
  */
-suspend fun AppContainer.readThenContinue(info: String, alreadySaid: Boolean = false) {
-    var say = if (alreadySaid) "" else info
-    while (true) {
-        val yes = text(R.string.yes)
-        val no = text(R.string.no)
-        val go = converse("$say ${text(R.string.ask_continue)}".trim(), text(R.string.hint_continue), listOf(yes, no)) { heard ->
-            when (heard) {
-                yes -> true
-                no -> false
-                else -> VoiceCommands.yesNo(heard)
-            }
+suspend fun AppContainer.tapChoice(intro: String, options: List<VoiceOption>, rounds: Int = 2): VoiceOption? {
+    listener.hide()
+    speaker.speak("$intro ${text(R.string.tap_choose)}".trim())
+    repeat(rounds) {
+        for (o in options) {
+            if (speakAndWaitForTap(o.label, 1_800)) return o
         }
-        if (go) return
-        speaker.speak(text(R.string.continue_no))
-        say = info
     }
+    return null
 }

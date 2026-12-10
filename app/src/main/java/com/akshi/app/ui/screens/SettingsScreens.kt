@@ -49,6 +49,8 @@ import com.akshi.app.ui.VoiceOption
 import com.akshi.app.ui.accountName
 import com.akshi.app.ui.askChoice
 import com.akshi.app.ui.converse
+import com.akshi.app.ui.tapChoice
+import com.akshi.app.ui.askYesNo
 import com.akshi.app.ui.googleAccountPicker
 import com.akshi.app.ui.matchOption
 import com.akshi.app.ui.rememberActivityResult
@@ -93,21 +95,8 @@ private fun AppContainer.detailOpts() = listOf(
     opt("DETAILED", R.string.detail_detailed, "detailed", "full", "vistar", "विस्तार", "पूरा", "ਵਿਸਥਾਰ", "ਪੂਰਾ"),
 )
 
-/** "On" or "off" by voice. Yes counts as on and no as off. */
-private suspend fun AppContainer.askOnOff(name: String, current: Boolean): Boolean {
-    val on = text(R.string.on)
-    val off = text(R.string.off)
-    val prompt = text(R.string.on_off_prompt, name, if (current) on else off)
-    return converse(prompt, text(R.string.hint_on_off), listOf(on, off)) { heard ->
-        when {
-            heard == on -> true
-            heard == off -> false
-            VoiceCommands.saysAny(heard, listOf("on", "chalu", "चालू", "ऑन", "ਚਾਲੂ", "ਆਨ")) -> true
-            VoiceCommands.saysAny(heard, listOf("off", "band", "बंद", "ऑफ़", "ऑफ", "ਬੰਦ", "ਆਫ਼")) -> false
-            else -> VoiceCommands.yesNo(heard)
-        }
-    }
-}
+/** "Turn vibration on?": tap = on, wait = off. */
+private suspend fun AppContainer.askOnOff(name: String): Boolean = askYesNo(text(R.string.turn_on_q, name))
 
 private suspend fun AppContainer.applyLanguage(lang: AppLanguage) {
     settingsRepo.setLanguage(lang)
@@ -154,53 +143,42 @@ private suspend fun AppContainer.updateProducts(onCount: (Int) -> Unit) {
 }
 
 /**
- * Settings by voice (Reem, Dec 10: blind users must never need to tap). Akshi lists the settings,
- * the user says one ("speed"), Akshi asks for the new value ("fast"), saves it and asks "anything else?".
- * Saying a value straight away ("Hindi", "dark", "very fast") also works. "Back" leaves.
+ * Settings by tap (Reem, Dec 10 evening): Akshi reads the settings one by one, a tap anywhere picks one,
+ * then it reads the values the same way. "Back" (or no tap) leaves.
  */
 private suspend fun AppContainer.settingsByVoice(firstPrompt: String, onBack: () -> Unit, onCount: (Int) -> Unit) {
-    val hint = text(R.string.hint_settings)
     val topics = listOf(
-        VoiceOption("language", text(R.string.language_title), listOf("language", "bhasha", "भाषा", "ਭਾਸ਼ਾ")),
-        VoiceOption("theme", text(R.string.theme_title), listOf("theme", "colour", "color", "थीम", "रंग", "ਥੀਮ", "ਰੰਗ")),
-        VoiceOption("speed", text(R.string.speech_speed), listOf("speed", "speech speed", "gati", "गति", "स्पीड", "ਗਤੀ", "ਸਪੀਡ")),
-        VoiceOption("detail", text(R.string.detail_level), listOf("detail", "detail level", "jankari", "जानकारी", "ਜਾਣਕਾਰੀ")),
-        VoiceOption("vibration", text(R.string.vibration), listOf("vibration", "vibrate", "वाइब्रेशन", "कंपन", "ਵਾਈਬ੍ਰੇਸ਼ਨ")),
-        VoiceOption("bold", text(R.string.bold_text), listOf("bold", "bold text", "मोटे", "मोटे अक्षर", "बोल्ड", "ਮੋਟੇ", "ਮੋਟੇ ਅੱਖਰ", "ਬੋਲਡ")),
-        VoiceOption("update", text(R.string.update_products), listOf("update", "update products", "अपडेट", "ਅੱਪਡੇਟ", "ਅਪਡੇਟ")),
-        VoiceOption("help", text(R.string.help), VoiceCommands.wordsFor(Command.HELP)),
-        VoiceOption("back", text(R.string.back), VoiceCommands.wordsFor(Command.BACK) + VoiceCommands.wordsFor(Command.DONE) +
-            VoiceCommands.wordsFor(Command.NO) + VoiceCommands.wordsFor(Command.SCAN)),
+        VoiceOption("language", text(R.string.language_title), emptyList()),
+        VoiceOption("theme", text(R.string.theme_title), emptyList()),
+        VoiceOption("speed", text(R.string.speech_speed), emptyList()),
+        VoiceOption("detail", text(R.string.detail_level), emptyList()),
+        VoiceOption("vibration", text(R.string.vibration), emptyList()),
+        VoiceOption("bold", text(R.string.bold_text), emptyList()),
+        VoiceOption("update", text(R.string.update_products), emptyList()),
+        VoiceOption("help", text(R.string.help), emptyList()),
+        VoiceOption("back", text(R.string.back), emptyList()),
     )
     var prompt = firstPrompt
     while (true) {
-        // A value said straight away is understood too.
-        val picked: Pair<String, String> = converse(prompt, hint) { heard ->
-            matchOption(heard, topics)?.let { return@converse it.id to "" }
-            matchOption(heard, languageOpts())?.let { return@converse "language" to it.id }
-            matchOption(heard, themeOpts())?.let { return@converse "theme" to it.id }
-            matchOption(heard, speedOpts())?.let { return@converse "speed" to it.id }
-            null
-        }
-        val (topic, value) = picked
-        when (topic) {
-            "language" -> applyLanguage(AppLanguage.fromTag(value.ifEmpty {
-                askChoice(text(R.string.language_prompt), text(R.string.language_body), languageOpts()).id
-            }))
-            "theme" -> applyTheme(value.ifEmpty { askChoice(text(R.string.theme_prompt), text(R.string.theme_body), themeOpts()).id })
-            "speed" -> applySpeed(value.ifEmpty { askChoice(text(R.string.speed_prompt), text(R.string.speed_prompt), speedOpts()).id })
-            "detail" -> applyDetail(askChoice(text(R.string.detail_prompt), text(R.string.detail_prompt), detailOpts()).id)
-            "vibration" -> applyVibration(askOnOff(text(R.string.vibration), settings.value?.vibration ?: true))
+        when (tapChoice(prompt, topics)?.id) {
+            "language" -> tapChoice(text(R.string.language_tap_prompt), listOf(
+                VoiceOption("en", text(R.string.lang_english), emptyList()),
+                VoiceOption("hi", text(R.string.lang_hindi), emptyList()),
+                VoiceOption("pa", text(R.string.lang_punjabi), emptyList()),
+            ))?.let { applyLanguage(AppLanguage.fromTag(it.id)) }
+            "theme" -> tapChoice(text(R.string.theme_title), themeOpts())?.let { applyTheme(it.id) }
+            "speed" -> tapChoice(text(R.string.speech_speed), speedOpts())?.let { applySpeed(it.id) }
+            "detail" -> tapChoice(text(R.string.detail_level), detailOpts())?.let { applyDetail(it.id) }
+            "vibration" -> applyVibration(askOnOff(text(R.string.vibration)))
             "bold" -> {
-                val on = askOnOff(text(R.string.bold_text), settings.value?.boldText ?: false)
-                settingsRepo.setBoldText(on)
+                settingsRepo.setBoldText(askOnOff(text(R.string.bold_text)))
                 speaker.speak(text(R.string.saved_setting))
             }
             "update" -> updateProducts(onCount)
             "help" -> speaker.speak(text(R.string.help_spoken))
             else -> { speaker.speak(text(R.string.going_back)); onBack(); return }
         }
-        prompt = text(R.string.anything_else, text(R.string.settings_prompt))
+        prompt = text(R.string.settings_tap_prompt)
     }
 }
 
@@ -217,8 +195,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     LaunchedEffect(round, busy) {
         productCount = c.db.products().count()
         if (busy) return@LaunchedEffect
-        val first = if (round == 0) c.text(R.string.settings_prompt)
-        else c.text(R.string.anything_else, c.text(R.string.settings_prompt))
+        val first = c.text(R.string.settings_tap_prompt)
         c.settingsByVoice(first, onBack) { productCount = it }
     }
 
@@ -302,28 +279,23 @@ fun ProfileScreen(onBack: () -> Unit, onAllergens: () -> Unit, onFavourites: () 
         while (true) {
             val st = c.settingsRepo.settings.first()
             val signedIn = st.account != null
-            val choices = c.text(if (signedIn) R.string.profile_prompt_signed else R.string.profile_prompt)
             val prompt = if (first) {
                 val who = st.account?.id ?: c.text(R.string.not_signed_in)
-                c.text(R.string.profile_spoken, who, st.allergens.size, c.favourites.all().first().size) + " " + choices
-            } else c.text(R.string.anything_else, choices)
+                c.text(R.string.profile_spoken, who, st.allergens.size, c.favourites.all().first().size)
+            } else c.text(R.string.profile_title) + "."
             first = false
             val options = listOf(
-                VoiceOption("allergens", c.text(R.string.allergens_title), VoiceCommands.wordsFor(Command.ALLERGENS)),
-                VoiceOption("favourites", c.text(R.string.favourites_title), VoiceCommands.wordsFor(Command.FAVOURITES)),
-                VoiceOption("signin", c.text(R.string.signin_title), listOf("sign in", "signin", "login", "log in", "साइन इन", "लॉगिन", "ਸਾਈਨ ਇਨ", "ਲੌਗਇਨ")),
-                VoiceOption("signout", c.text(R.string.sign_out), listOf("sign out", "signout", "logout", "log out", "साइन आउट", "लॉगआउट", "ਸਾਈਨ ਆਊਟ", "ਲੌਗਆਊਟ")),
-                VoiceOption("back", c.text(R.string.back), VoiceCommands.wordsFor(Command.BACK) + VoiceCommands.wordsFor(Command.DONE) +
-                    VoiceCommands.wordsFor(Command.NO) + VoiceCommands.wordsFor(Command.SCAN)),
+                if (signedIn) VoiceOption("signout", c.text(R.string.sign_out), emptyList())
+                else VoiceOption("signin", c.text(R.string.sign_in_label), emptyList()),
+                VoiceOption("allergens", c.text(R.string.allergens_title), emptyList()),
+                VoiceOption("favourites", c.text(R.string.favourites_title), emptyList()),
+                VoiceOption("back", c.text(R.string.back), emptyList()),
             )
-            when (c.askChoice(prompt, c.text(R.string.hint_profile), options).id) {
+            when (c.tapChoice(prompt, options)?.id) {
                 "allergens" -> { onAllergens(); return@LaunchedEffect }
                 "favourites" -> { onFavourites(); return@LaunchedEffect }
-                "signin" -> signInByVoice(c, openForResult)
-                "signout" -> {
-                    if (signedIn) { c.settingsRepo.setAccount(null); c.speaker.speak(c.text(R.string.signed_out)) }
-                    else c.speaker.speak(c.text(R.string.not_signed_in))
-                }
+                "signin" -> signInByTap(c, openForResult)
+                "signout" -> { c.settingsRepo.setAccount(null); c.speaker.speak(c.text(R.string.signed_out)) }
                 else -> { c.speaker.speak(c.text(R.string.going_back)); onBack(); return@LaunchedEffect }
             }
         }

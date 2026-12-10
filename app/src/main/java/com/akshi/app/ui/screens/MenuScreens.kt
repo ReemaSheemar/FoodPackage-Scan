@@ -57,6 +57,8 @@ import com.akshi.app.AppContainer
 import com.akshi.app.data.Favourite
 import com.akshi.app.ui.askYesNo
 import com.akshi.app.ui.converse
+import com.akshi.app.ui.tapChoice
+import com.akshi.app.ui.VoiceOption
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,32 +86,31 @@ fun MenuScreen(
     onBack: () -> Unit,
 ) {
     val c = LocalContext.current.container
+    // Only the first way out counts (a tap can both answer the spoken menu and press a circle).
+    val left = remember { booleanArrayOf(false) }
+    fun go(f: () -> Unit) { if (!left[0]) { left[0] = true; f() } }
     LaunchedEffect(Unit) {
-        // Reads the menu, opens the listening sheet and waits until the user picks something.
-        var prompt = c.text(R.string.menu_spoken)
-        while (true) {
-            val cmd = c.converse(prompt, c.text(R.string.hint_menu_back)) { heard ->
-                VoiceCommands.parse(heard, listOf(Command.FAVOURITES, Command.ALLERGENS, Command.PROFILE, Command.SETTINGS,
-                    Command.HELP, Command.BACK, Command.SCAN, Command.NO, Command.DONE))
-            }
-            when (cmd) {
-                Command.FAVOURITES -> { onFavourites(); return@LaunchedEffect }
-                Command.ALLERGENS -> { onAllergens(); return@LaunchedEffect }
-                Command.PROFILE -> { onProfile(); return@LaunchedEffect }
-                Command.SETTINGS -> { onSettings(); return@LaunchedEffect }
-                Command.HELP -> {
-                    c.speaker.speak(c.text(R.string.help_spoken))
-                    prompt = c.text(R.string.menu_spoken)
-                }
-                else -> { c.speaker.speak(c.text(R.string.going_back)); onBack(); return@LaunchedEffect }
-            }
+        // Reem: Akshi reads the options one by one; tapping anywhere picks the one being read.
+        val options = listOf(
+            VoiceOption("favourites", c.text(R.string.favourites_title), emptyList()),
+            VoiceOption("allergens", c.text(R.string.allergens_title), emptyList()),
+            VoiceOption("profile", c.text(R.string.profile_title), emptyList()),
+            VoiceOption("settings", c.text(R.string.settings_title), emptyList()),
+            VoiceOption("back", c.text(R.string.back_to_scanner), emptyList()),
+        )
+        when (c.tapChoice(c.text(R.string.menu_tap_prompt), options)?.id) {
+            "favourites" -> go(onFavourites)
+            "allergens" -> go(onAllergens)
+            "profile" -> go(onProfile)
+            "settings" -> go(onSettings)
+            else -> { c.speaker.speak(c.text(R.string.going_back)); go(onBack) }
         }
     }
     Column(
         Modifier.fillMaxSize().background(Akshi.colors.background).systemBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BackBar(onBack)
+        BackBar { go(onBack) }
         Spacer(Modifier.height(8.dp))
         val hero = screenFraction(0.42f, 130.dp, 220.dp)
         Aperture(hero) { AkshiEye(Modifier.width(hero * 0.5f)) }
@@ -119,12 +120,12 @@ fun MenuScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                MenuCircle(Icons.Rounded.Favorite, stringResource(R.string.favourites_title), onFavourites, Modifier.weight(1f))
-                MenuCircle(Icons.Rounded.Shield, stringResource(R.string.allergens_title), onAllergens, Modifier.weight(1f))
+                MenuCircle(Icons.Rounded.Favorite, stringResource(R.string.favourites_title), { go(onFavourites) }, Modifier.weight(1f))
+                MenuCircle(Icons.Rounded.Shield, stringResource(R.string.allergens_title), { go(onAllergens) }, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                MenuCircle(Icons.Rounded.Person, stringResource(R.string.profile_title), onProfile, Modifier.weight(1f))
-                MenuCircle(Icons.Rounded.Settings, stringResource(R.string.settings_title), onSettings, Modifier.weight(1f))
+                MenuCircle(Icons.Rounded.Person, stringResource(R.string.profile_title), { go(onProfile) }, Modifier.weight(1f))
+                MenuCircle(Icons.Rounded.Settings, stringResource(R.string.settings_title), { go(onSettings) }, Modifier.weight(1f))
             }
         }
     }
@@ -173,47 +174,29 @@ private sealed interface ListAnswer {
 @Composable
 fun FavouritesScreen(onBack: () -> Unit) {
     val c = LocalContext.current.container
+    val scope = rememberCoroutineScope()
     val favourites by c.favourites.all().collectAsState(initial = null)
     var round by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf("") }
     LaunchedEffect(round) {
-        var first = round == 0
+        // Reem: Akshi reads each saved product; a tap anywhere picks it. Then "Remove it?" (tap = yes, wait = no).
         while (true) {
             val list = c.favourites.all().first()
-            val hint = c.text(if (list.isEmpty()) R.string.hint_back else R.string.hint_favourites)
-            val prompt = when {
-                list.isEmpty() -> note + " " + c.text(R.string.favourites_empty_spoken)
-                first -> c.text(R.string.favourites_list_spoken, list.size,
-                    list.mapIndexed { i, f -> c.text(R.string.number_item, i + 1, f.name) }.joinToString(". "))
-                else -> note + " " + c.text(R.string.anything_else, hint)
-            }.trim()
-            first = false
-            note = ""
-            val answer: ListAnswer = c.converse(prompt, hint) { heard ->
-                val n = VoiceCommands.number(heard)
-                when {
-                    n != null && VoiceCommands.has(heard, Command.REMOVE) -> ListAnswer.Remove(n)
-                    n != null -> ListAnswer.Play(n)
-                    VoiceCommands.parse(heard, listOf(Command.BACK, Command.DONE, Command.NO, Command.SCAN, Command.MENU)) != null -> ListAnswer.Back
-                    else -> null
-                }
+            if (list.isEmpty()) {
+                c.speaker.speak(c.text(R.string.favourites_empty) + " " + c.text(R.string.going_back))
+                onBack(); return@LaunchedEffect
             }
-            when (answer) {
-                ListAnswer.Back -> { c.speaker.speak(c.text(R.string.going_back)); onBack(); return@LaunchedEffect }
-                is ListAnswer.Play -> {
-                    val f = list.getOrNull(answer.n - 1)
-                    c.speaker.speak(if (f == null) c.text(R.string.no_such_number, answer.n) else favouriteDetails(c, f))
-                }
-                is ListAnswer.Remove -> {
-                    val f = list.getOrNull(answer.n - 1)
-                    if (f == null) {
-                        c.speaker.speak(c.text(R.string.no_such_number, answer.n))
-                    } else if (c.askYesNo(c.text(R.string.remove_confirm, f.name))) {
-                        c.favourites.remove(f.barcode)
-                        c.haptics.success()
-                        c.speaker.speak(c.text(R.string.removed, f.name))
-                    }
-                }
+            val options = list.map { VoiceOption(it.barcode, it.name, emptyList()) } +
+                VoiceOption("back", c.text(R.string.back), emptyList())
+            val intro = c.text(R.string.favourites_title) + ". " + c.text(R.string.count_items, list.size) + "."
+            val pick = c.tapChoice(intro, options)
+            val f = list.firstOrNull { it.barcode == pick?.id }
+            if (f == null) { c.speaker.speak(c.text(R.string.going_back)); onBack(); return@LaunchedEffect }
+            c.speaker.speak(favouriteDetails(c, f))
+            if (c.askYesNo(c.text(R.string.remove_confirm, f.name))) {
+                c.favourites.remove(f.barcode)
+                c.haptics.success()
+                c.speaker.speak(c.text(R.string.removed, f.name))
             }
         }
     }
@@ -226,9 +209,9 @@ fun FavouritesScreen(onBack: () -> Unit) {
             val removeLabel = stringResource(R.string.remove_item, f.name)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // A tap answers the spoken question, just like saying the number.
-                OptionRow(f.name, { c.listener.answerByTap("${i + 1}") },
+                OptionRow(f.name, { scope.launch { c.speaker.speak(favouriteDetails(c, f)) } },
                     Modifier.weight(1f), icon = Icons.Rounded.Favorite, value = f.brand.ifBlank { null }, tint = Akshi.colors.allergen)
-                IconButton(onClick = { c.listener.answerByTap("remove ${i + 1}") }, modifier = Modifier.size(64.dp)) {
+                IconButton(onClick = { scope.launch { c.favourites.remove(f.barcode); round++ } }, modifier = Modifier.size(64.dp)) {
                     Icon(Icons.Rounded.Delete, contentDescription = removeLabel, tint = Akshi.colors.text)
                 }
             }
@@ -256,47 +239,49 @@ fun AllergensScreen(onBack: () -> Unit) {
     fun names(ids: Set<String>) = ids.joinToString(", ") { c.text(allergenLabel(it)) }
 
     LaunchedEffect(round) {
-        val hint = c.text(R.string.hint_allergens_screen)
-        var prompt = if (round == 0) {
-            c.text(R.string.allergens_screen_spoken, spokenList(c.settingsRepo.settings.first().allergens))
-        } else if (note == c.text(R.string.allergens_say_now)) {
-            note
-        } else {
-            (note + " " + c.text(R.string.anything_else, hint)).trim()
-        }
+        // Reem: options are read one by one and a tap picks: "Add an allergen", each saved allergen (to remove it), or Back.
+        var intro = (note + " " + spokenList(c.settingsRepo.settings.first().allergens)).trim()
         note = ""
         while (true) {
-            val answer: AllergenEdit = c.converse(prompt, hint) { heard ->
-                val found = Allergens.fromSpeech(heard)
-                when {
-                    found.isNotEmpty() && VoiceCommands.has(heard, Command.REMOVE) -> AllergenEdit.Remove(found)
-                    found.isNotEmpty() -> AllergenEdit.Add(found)
-                    VoiceCommands.parse(heard, listOf(Command.BACK, Command.DONE, Command.NO, Command.SCAN, Command.MENU)) != null -> AllergenEdit.Back
-                    else -> null
-                }
-            }
             val current = c.settingsRepo.settings.first().allergens
-            val said = when (answer) {
-                AllergenEdit.Back -> { c.speaker.speak(c.text(R.string.going_back)); onBack(); return@LaunchedEffect }
-                is AllergenEdit.Add -> {
-                    c.settingsRepo.setAllergens(current + answer.ids)
-                    c.haptics.success()
-                    c.text(R.string.allergen_added, names(answer.ids))
+            val options = listOf(VoiceOption("add", c.text(R.string.add_allergen), emptyList())) +
+                current.map { VoiceOption(it, c.text(allergenLabel(it)), emptyList()) } +
+                VoiceOption("back", c.text(R.string.back), emptyList())
+            val pick = c.tapChoice(intro, options)
+            when (pick?.id) {
+                null, "back" -> { c.speaker.speak(c.text(R.string.going_back)); onBack(); return@LaunchedEffect }
+                "add" -> {
+                    val found = c.pickAllergens(exclude = current)
+                    if (found.isNotEmpty()) {
+                        c.settingsRepo.setAllergens(current + found)
+                        c.haptics.success()
+                        c.speaker.speak(c.text(R.string.allergen_added, names(found)))
+                    }
                 }
-                is AllergenEdit.Remove -> {
-                    c.settingsRepo.setAllergens(current - answer.ids)
-                    c.haptics.tick()
-                    c.text(R.string.allergen_removed, names(answer.ids))
+                else -> {
+                    val id = pick!!.id
+                    if (c.askYesNo(c.text(R.string.remove_allergen_q, c.text(allergenLabel(id))))) {
+                        c.settingsRepo.setAllergens(current - id)
+                        c.haptics.tick()
+                        c.speaker.speak(c.text(R.string.allergen_removed, c.text(allergenLabel(id))))
+                    }
                 }
             }
-            prompt = said + " " + c.text(R.string.anything_else, hint)
+            intro = spokenList(c.settingsRepo.settings.first().allergens)
         }
     }
 
     ListScreen(onBack, stringResource(R.string.allergens_title), stringResource(R.string.allergens_body)) {
         PillButton(stringResource(R.string.add_by_voice), {
-            note = c.text(R.string.allergens_say_now)
-            round++
+            scope.launch {
+                val current = c.settingsRepo.settings.first().allergens
+                val found = c.pickAllergens(exclude = current)
+                if (found.isNotEmpty()) {
+                    c.settingsRepo.setAllergens(current + found)
+                    note = c.text(R.string.allergen_added, names(found))
+                }
+                round++
+            }
         })
         Allergens.all.forEach { a ->
             val selected = a.id in chosen

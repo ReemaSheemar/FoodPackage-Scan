@@ -41,6 +41,7 @@ class AppContainer(val app: Application) {
     val speaker = Speaker(app)
     val listener = Listener(app)
     val haptics = Haptics(app)
+    val taps = com.akshi.app.speech.TapInput()
 
     val settings: StateFlow<AppSettings?> = settingsRepo.settings
         .stateIn(scope, SharingStarted.Eagerly, null)

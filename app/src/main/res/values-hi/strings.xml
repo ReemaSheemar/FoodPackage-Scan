@@ -15,7 +15,7 @@
     <string name="start_scanning">स्कैन शुरू करें</string>
     <string name="count_items">%1$d सहेजे गए</string>
     <string name="welcome_title">अक्षि में आपका स्वागत है</string>
-    <string name="welcome_body">अक्षि खाने के पैकेट पढ़कर सुनाता है और एलर्जी वाली चीज़ों के बारे में चेतावनी देता है। सब कुछ आवाज़ से चलता है।</string>
+    <string name="welcome_body">अक्षि खाने के पैकेट पढ़कर सुनाता है और एलर्जी वाली चीज़ों के बारे में चेतावनी देता है। जवाब देने के लिए स्क्रीन पर कहीं भी टैप करें।</string>
     <string name="language_title">भाषा</string>
     <string name="language_body">इंग्लिश, हिन्दी या पंजाबी बोलिए।</string>
     <string name="language_chosen">अक्षि अब हिन्दी में बोलेगा।</string>
@@ -32,7 +32,7 @@
     <string name="permission_mic">माइक्रोफ़ोन, हाँ या नहीं सुनने के लिए</string>
     <string name="howto_title">स्कैन कैसे करें</string>
     <string name="howto_body">पैकेट को फ़ोन से लगभग 20 सेंटीमीटर दूर पकड़ें। अक्षि बताएगा किधर ले जाना है, फिर सामने से नाम और कंपनी पढ़ेगा। पीछे की तरफ़ से एलर्जी और सामग्री भी पढ़ सकता है।</string>
-    <string name="howto_gestures">स्कैनर पर: दोबारा सुनने के लिए टैप करें, ज़्यादा जानकारी के लिए दो बार टैप करें, मेनू के लिए दबाकर रखें।</string>
+    <string name="howto_gestures">स्कैनर पर: जवाब देने या दोबारा सुनने के लिए कहीं भी टैप करें, मेनू के लिए दो बार टैप करें, ज़्यादा जानकारी के लिए दबाकर रखें।</string>
     <string name="allergens_title">मेरी एलर्जी</string>
     <string name="allergens_onboarding_body">क्या आपको खाने से एलर्जी है? अभी बताइए, जैसे मूंगफली और दूध, या नहीं बोलिए।</string>
     <string name="allergens_body">किसी प्रोडक्ट में ये होने पर अक्षि आपको चेतावनी देगा।</string>
@@ -57,7 +57,7 @@
     <string name="signed_in_as">%1$s के रूप में साइन इन किया।</string>
     <string name="done_title">सब तैयार है</string>
     <string name="done_body">स्कैनर खुल रहा है। कोई खाने का पैकेट सामने रखें।</string>
-    <string name="scanner_description">स्कैनर। दोबारा सुनने के लिए टैप करें, जानकारी के लिए दो बार टैप करें, मेनू के लिए दबाकर रखें।</string>
+    <string name="scanner_description">स्कैनर। दोबारा सुनने के लिए टैप करें, मेनू के लिए दो बार टैप करें, जानकारी के लिए दबाकर रखें।</string>
     <string name="action_repeat">दोबारा सुनें</string>
     <string name="action_details">ज़्यादा जानकारी</string>
     <string name="action_menu">मेनू खोलें</string>
@@ -113,7 +113,7 @@
     <string name="listen_writing">आप जो बोल रहे हैं, मैं लिख रहा हूँ</string>
     <string name="listen_heard">बोलकर रुक जाइए</string>
     <string name="menu_spoken">मेनू। पसंद, एलर्जी, प्रोफ़ाइल या सेटिंग बोलिए। या वापस बोलिए।</string>
-    <string name="help_spoken">कैमरा खाने के पैकेट की ओर करें। अक्षि रास्ता बताएगा, प्रोडक्ट पढ़ेगा और आपकी एलर्जी की चेतावनी देगा। दोबारा सुनने के लिए टैप करें, जानकारी के लिए दो बार टैप करें, मेनू के लिए दबाकर रखें।</string>
+    <string name="help_spoken">कैमरा खाने के पैकेट की ओर करें। अक्षि रास्ता बताएगा, प्रोडक्ट पढ़ेगा और आपकी एलर्जी की चेतावनी देगा। जवाब देने के लिए कहीं भी टैप करें, मेनू के लिए दो बार टैप करें, जानकारी के लिए दबाकर रखें।</string>
     <string name="favourites_title">पसंदीदा</string>
     <string name="favourites_body">सुनने के लिए किसी प्रोडक्ट पर टैप करें।</string>
     <string name="favourites_empty">अभी कोई पसंदीदा नहीं है। स्कैन के बाद हाँ बोलकर प्रोडक्ट सहेजें।</string>
@@ -232,4 +232,24 @@
     <string name="scan_paused">ठीक है। तैयार होने पर स्कैन बोलिए, या मेनू बोलिए।</string>
     <string name="hint_scan_or_menu">स्कैन या मेनू बोलिए</string>
     <string name="product_also">%1$s।</string>
+    <string name="tap_continue">आगे बढ़ने के लिए स्क्रीन पर कहीं भी टैप करें।</string>
+    <string name="tap_yes">हाँ के लिए स्क्रीन पर कहीं भी टैप करें। नहीं के लिए बस रुकिए।</string>
+    <string name="tap_choose">जब आपकी पसंद बोली जाए, स्क्रीन पर कहीं भी टैप करें।</string>
+    <string name="lang_english">इंग्लिश</string>
+    <string name="lang_hindi">हिन्दी</string>
+    <string name="lang_punjabi">पंजाबी</string>
+    <string name="language_tap_prompt">भाषा। आप कौन सी भाषा चाहते हैं?</string>
+    <string name="allergens_tap_prompt">मेरी एलर्जी। क्या आपको खाने से कोई एलर्जी है?</string>
+    <string name="allergens_pick">मैं एलर्जी एक-एक करके पढ़ूँगा।</string>
+    <string name="allergens_more_q">%1$s जोड़ दिया। कोई और एलर्जी?</string>
+    <string name="add_allergen">एलर्जी जोड़ें</string>
+    <string name="remove_allergen_q">%1$s को अपनी एलर्जी से हटाएँ?</string>
+    <string name="signin_tap_prompt">साइन इन। साइन इन के लिए इंटरनेट चाहिए; स्कैनिंग हमेशा बिना इंटरनेट के चलती है।</string>
+    <string name="phone_type">कृपया कीबोर्ड से अपना फ़ोन नंबर लिखें, फिर आगे बढ़ें पर टैप करें।</string>
+    <string name="menu_tap_prompt">मेनू।</string>
+    <string name="back_to_scanner">वापस स्कैनर पर</string>
+    <string name="favourites_tap_prompt">पसंदीदा। %1$d सहेजे गए। सुनने के लिए किसी प्रोडक्ट पर टैप करें।</string>
+    <string name="settings_tap_prompt">सेटिंग।</string>
+    <string name="turn_on_q">%1$s चालू करें?</string>
+    <string name="sign_in_label">साइन इन</string>
 </resources>

@@ -15,7 +15,7 @@
     <string name="start_scanning">ਸਕੈਨ ਸ਼ੁਰੂ ਕਰੋ</string>
     <string name="count_items">%1$d ਸੰਭਾਲੇ ਗਏ</string>
     <string name="welcome_title">ਅਕਸ਼ੀ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ</string>
-    <string name="welcome_body">ਅਕਸ਼ੀ ਖਾਣੇ ਦੇ ਪੈਕਟ ਪੜ੍ਹ ਕੇ ਸੁਣਾਉਂਦਾ ਹੈ ਅਤੇ ਐਲਰਜੀ ਵਾਲੀਆਂ ਚੀਜ਼ਾਂ ਬਾਰੇ ਚੇਤਾਵਨੀ ਦਿੰਦਾ ਹੈ। ਸਭ ਕੁਝ ਆਵਾਜ਼ ਨਾਲ ਚੱਲਦਾ ਹੈ।</string>
+    <string name="welcome_body">ਅਕਸ਼ੀ ਖਾਣੇ ਦੇ ਪੈਕਟ ਪੜ੍ਹ ਕੇ ਸੁਣਾਉਂਦਾ ਹੈ ਅਤੇ ਐਲਰਜੀ ਵਾਲੀਆਂ ਚੀਜ਼ਾਂ ਬਾਰੇ ਚੇਤਾਵਨੀ ਦਿੰਦਾ ਹੈ। ਜਵਾਬ ਦੇਣ ਲਈ ਸਕ੍ਰੀਨ ਉੱਤੇ ਕਿਤੇ ਵੀ ਟੈਪ ਕਰੋ।</string>
     <string name="language_title">ਭਾਸ਼ਾ</string>
     <string name="language_body">ਇੰਗਲਿਸ਼, ਹਿੰਦੀ ਜਾਂ ਪੰਜਾਬੀ ਬੋਲੋ।</string>
     <string name="language_chosen">ਅਕਸ਼ੀ ਹੁਣ ਪੰਜਾਬੀ ਵਿੱਚ ਬੋਲੇਗਾ।</string>
@@ -32,7 +32,7 @@
     <string name="permission_mic">ਮਾਈਕ੍ਰੋਫ਼ੋਨ, ਹਾਂ ਜਾਂ ਨਹੀਂ ਸੁਣਨ ਲਈ</string>
     <string name="howto_title">ਸਕੈਨ ਕਿਵੇਂ ਕਰੀਏ</string>
     <string name="howto_body">ਪੈਕਟ ਨੂੰ ਫ਼ੋਨ ਤੋਂ ਲਗਭਗ 20 ਸੈਂਟੀਮੀਟਰ ਦੂਰ ਫੜੋ। ਅਕਸ਼ੀ ਦੱਸੇਗਾ ਕਿੱਧਰ ਲੈ ਕੇ ਜਾਣਾ ਹੈ, ਫਿਰ ਸਾਹਮਣੇ ਤੋਂ ਨਾਮ ਅਤੇ ਕੰਪਨੀ ਪੜ੍ਹੇਗਾ। ਪਿੱਛੇ ਵਾਲੇ ਪਾਸੇ ਤੋਂ ਐਲਰਜੀ ਅਤੇ ਸਮੱਗਰੀ ਵੀ ਪੜ੍ਹ ਸਕਦਾ ਹੈ।</string>
-    <string name="howto_gestures">ਸਕੈਨਰ ਉੱਤੇ: ਦੁਬਾਰਾ ਸੁਣਨ ਲਈ ਟੈਪ ਕਰੋ, ਹੋਰ ਜਾਣਕਾਰੀ ਲਈ ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ, ਮੀਨੂ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ।</string>
+    <string name="howto_gestures">ਸਕੈਨਰ ਉੱਤੇ: ਜਵਾਬ ਦੇਣ ਜਾਂ ਦੁਬਾਰਾ ਸੁਣਨ ਲਈ ਕਿਤੇ ਵੀ ਟੈਪ ਕਰੋ, ਮੀਨੂ ਲਈ ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ, ਹੋਰ ਜਾਣਕਾਰੀ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ।</string>
     <string name="allergens_title">ਮੇਰੀ ਐਲਰਜੀ</string>
     <string name="allergens_onboarding_body">ਕੀ ਤੁਹਾਨੂੰ ਖਾਣੇ ਤੋਂ ਐਲਰਜੀ ਹੈ? ਹੁਣੇ ਦੱਸੋ, ਜਿਵੇਂ ਮੂੰਗਫਲੀ ਅਤੇ ਦੁੱਧ, ਜਾਂ ਨਹੀਂ ਬੋਲੋ।</string>
     <string name="allergens_body">ਕਿਸੇ ਪ੍ਰੋਡਕਟ ਵਿੱਚ ਇਹ ਹੋਣ ਉੱਤੇ ਅਕਸ਼ੀ ਤੁਹਾਨੂੰ ਚੇਤਾਵਨੀ ਦੇਵੇਗਾ।</string>
@@ -57,7 +57,7 @@
     <string name="signed_in_as">%1$s ਵਜੋਂ ਸਾਈਨ ਇਨ ਕੀਤਾ।</string>
     <string name="done_title">ਸਭ ਤਿਆਰ ਹੈ</string>
     <string name="done_body">ਸਕੈਨਰ ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ। ਕੋਈ ਖਾਣੇ ਦਾ ਪੈਕਟ ਸਾਹਮਣੇ ਰੱਖੋ।</string>
-    <string name="scanner_description">ਸਕੈਨਰ। ਦੁਬਾਰਾ ਸੁਣਨ ਲਈ ਟੈਪ ਕਰੋ, ਜਾਣਕਾਰੀ ਲਈ ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ, ਮੀਨੂ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ।</string>
+    <string name="scanner_description">ਸਕੈਨਰ। ਦੁਬਾਰਾ ਸੁਣਨ ਲਈ ਟੈਪ ਕਰੋ, ਮੀਨੂ ਲਈ ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ, ਜਾਣਕਾਰੀ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ।</string>
     <string name="action_repeat">ਦੁਬਾਰਾ ਸੁਣੋ</string>
     <string name="action_details">ਹੋਰ ਜਾਣਕਾਰੀ</string>
     <string name="action_menu">ਮੀਨੂ ਖੋਲ੍ਹੋ</string>
@@ -113,7 +113,7 @@
     <string name="listen_writing">ਤੁਸੀਂ ਜੋ ਬੋਲ ਰਹੇ ਹੋ, ਮੈਂ ਲਿਖ ਰਿਹਾ ਹਾਂ</string>
     <string name="listen_heard">ਬੋਲ ਕੇ ਰੁਕ ਜਾਓ</string>
     <string name="menu_spoken">ਮੀਨੂ। ਪਸੰਦ, ਐਲਰਜੀ, ਪ੍ਰੋਫਾਈਲ ਜਾਂ ਸੈਟਿੰਗ ਬੋਲੋ। ਜਾਂ ਵਾਪਸ ਬੋਲੋ।</string>
-    <string name="help_spoken">ਕੈਮਰਾ ਖਾਣੇ ਦੇ ਪੈਕਟ ਵੱਲ ਕਰੋ। ਅਕਸ਼ੀ ਰਾਹ ਦੱਸੇਗਾ, ਪ੍ਰੋਡਕਟ ਪੜ੍ਹੇਗਾ ਅਤੇ ਤੁਹਾਡੀ ਐਲਰਜੀ ਦੀ ਚੇਤਾਵਨੀ ਦੇਵੇਗਾ। ਦੁਬਾਰਾ ਸੁਣਨ ਲਈ ਟੈਪ ਕਰੋ, ਜਾਣਕਾਰੀ ਲਈ ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ, ਮੀਨੂ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ।</string>
+    <string name="help_spoken">ਕੈਮਰਾ ਖਾਣੇ ਦੇ ਪੈਕਟ ਵੱਲ ਕਰੋ। ਅਕਸ਼ੀ ਰਾਹ ਦੱਸੇਗਾ, ਪ੍ਰੋਡਕਟ ਪੜ੍ਹੇਗਾ ਅਤੇ ਤੁਹਾਡੀ ਐਲਰਜੀ ਦੀ ਚੇਤਾਵਨੀ ਦੇਵੇਗਾ। ਜਵਾਬ ਦੇਣ ਲਈ ਕਿਤੇ ਵੀ ਟੈਪ ਕਰੋ, ਮੀਨੂ ਲਈ ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ, ਜਾਣਕਾਰੀ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ।</string>
     <string name="favourites_title">ਪਸੰਦੀਦਾ</string>
     <string name="favourites_body">ਸੁਣਨ ਲਈ ਕਿਸੇ ਪ੍ਰੋਡਕਟ ਉੱਤੇ ਟੈਪ ਕਰੋ।</string>
     <string name="favourites_empty">ਹਾਲੇ ਕੋਈ ਪਸੰਦੀਦਾ ਨਹੀਂ ਹੈ। ਸਕੈਨ ਤੋਂ ਬਾਅਦ ਹਾਂ ਬੋਲ ਕੇ ਪ੍ਰੋਡਕਟ ਸੰਭਾਲੋ।</string>
@@ -232,4 +232,24 @@
     <string name="scan_paused">ਠੀਕ ਹੈ। ਤਿਆਰ ਹੋਣ ਉੱਤੇ ਸਕੈਨ ਬੋਲੋ, ਜਾਂ ਮੀਨੂ ਬੋਲੋ।</string>
     <string name="hint_scan_or_menu">ਸਕੈਨ ਜਾਂ ਮੀਨੂ ਬੋਲੋ</string>
     <string name="product_also">%1$s।</string>
+    <string name="tap_continue">ਅੱਗੇ ਵਧਣ ਲਈ ਸਕ੍ਰੀਨ ਉੱਤੇ ਕਿਤੇ ਵੀ ਟੈਪ ਕਰੋ।</string>
+    <string name="tap_yes">ਹਾਂ ਲਈ ਸਕ੍ਰੀਨ ਉੱਤੇ ਕਿਤੇ ਵੀ ਟੈਪ ਕਰੋ। ਨਹੀਂ ਲਈ ਬੱਸ ਉਡੀਕ ਕਰੋ।</string>
+    <string name="tap_choose">ਜਦੋਂ ਤੁਹਾਡੀ ਚੋਣ ਬੋਲੀ ਜਾਵੇ, ਸਕ੍ਰੀਨ ਉੱਤੇ ਕਿਤੇ ਵੀ ਟੈਪ ਕਰੋ।</string>
+    <string name="lang_english">ਇੰਗਲਿਸ਼</string>
+    <string name="lang_hindi">ਹਿੰਦੀ</string>
+    <string name="lang_punjabi">ਪੰਜਾਬੀ</string>
+    <string name="language_tap_prompt">ਭਾਸ਼ਾ। ਤੁਸੀਂ ਕਿਹੜੀ ਭਾਸ਼ਾ ਚਾਹੁੰਦੇ ਹੋ?</string>
+    <string name="allergens_tap_prompt">ਮੇਰੀ ਐਲਰਜੀ। ਕੀ ਤੁਹਾਨੂੰ ਖਾਣੇ ਤੋਂ ਕੋਈ ਐਲਰਜੀ ਹੈ?</string>
+    <string name="allergens_pick">ਮੈਂ ਐਲਰਜੀ ਇੱਕ-ਇੱਕ ਕਰਕੇ ਪੜ੍ਹਾਂਗਾ।</string>
+    <string name="allergens_more_q">%1$s ਜੋੜ ਦਿੱਤਾ। ਕੋਈ ਹੋਰ ਐਲਰਜੀ?</string>
+    <string name="add_allergen">ਐਲਰਜੀ ਜੋੜੋ</string>
+    <string name="remove_allergen_q">%1$s ਨੂੰ ਆਪਣੀ ਐਲਰਜੀ ਵਿੱਚੋਂ ਹਟਾਈਏ?</string>
+    <string name="signin_tap_prompt">ਸਾਈਨ ਇਨ। ਸਾਈਨ ਇਨ ਲਈ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ; ਸਕੈਨਿੰਗ ਹਮੇਸ਼ਾ ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਦੇ ਚੱਲਦੀ ਹੈ।</string>
+    <string name="phone_type">ਕਿਰਪਾ ਕਰਕੇ ਕੀਬੋਰਡ ਨਾਲ ਆਪਣਾ ਫ਼ੋਨ ਨੰਬਰ ਲਿਖੋ, ਫਿਰ ਅੱਗੇ ਵਧੋ ਉੱਤੇ ਟੈਪ ਕਰੋ।</string>
+    <string name="menu_tap_prompt">ਮੀਨੂ।</string>
+    <string name="back_to_scanner">ਵਾਪਸ ਸਕੈਨਰ ਉੱਤੇ</string>
+    <string name="favourites_tap_prompt">ਪਸੰਦੀਦਾ। %1$d ਸੰਭਾਲੇ ਗਏ। ਸੁਣਨ ਲਈ ਕਿਸੇ ਪ੍ਰੋਡਕਟ ਉੱਤੇ ਟੈਪ ਕਰੋ।</string>
+    <string name="settings_tap_prompt">ਸੈਟਿੰਗਾਂ।</string>
+    <string name="turn_on_q">%1$s ਚਾਲੂ ਕਰੀਏ?</string>
+    <string name="sign_in_label">ਸਾਈਨ ਇਨ</string>
 </resources>

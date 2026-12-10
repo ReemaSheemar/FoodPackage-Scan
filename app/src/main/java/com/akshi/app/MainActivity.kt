@@ -22,6 +22,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -88,7 +93,20 @@ class MainActivity : ComponentActivity() {
             }
             Localized(language) {
                 AkshiTheme(colors = colors, language = language, boldText = settings?.boldText ?: false) {
-                    Box(Modifier.fillMaxSize().background(colors.background)) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(colors.background)
+                            // Reem: a tap anywhere on the screen answers Akshi's question (continue / yes).
+                            // It only watches taps; buttons underneath still work.
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    val up = waitForUpOrCancellation(PointerEventPass.Initial)
+                                    if (up != null && c.taps.tap()) c.haptics.tick()
+                                }
+                            },
+                    ) {
                         AkshiNav()
                         val listen by c.listener.ui.collectAsState()
                         ListeningSheet(listen) { c.listener.answerByTap(it) }

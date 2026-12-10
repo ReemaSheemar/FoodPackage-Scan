@@ -15,7 +15,7 @@
     <string name="start_scanning">Start scanning</string>
     <string name="count_items">%1$d saved</string>
     <string name="welcome_title">Welcome to Akshi</string>
-    <string name="welcome_body">Akshi reads food packages aloud and warns you about allergens. Everything works by voice.</string>
+    <string name="welcome_body">Akshi reads food packages aloud and warns you about allergens. Tap anywhere on the screen to answer.</string>
     <string name="language_title">Language</string>
     <string name="language_body">Say English, Hindi or Punjabi.</string>
     <string name="language_chosen">Akshi will speak English.</string>
@@ -32,7 +32,7 @@
     <string name="permission_mic">Microphone, to hear yes or no</string>
     <string name="howto_title">How to scan</string>
     <string name="howto_body">Hold the package about 20 centimetres from the phone. Akshi tells you where to move, then reads the name and company from the front. It can also read the back for allergens and ingredients.</string>
-    <string name="howto_gestures">On the scanner: tap to repeat, double tap for more details, press and hold for the menu.</string>
+    <string name="howto_gestures">On the scanner: tap anywhere to answer or repeat, double tap for the menu, press and hold for more details.</string>
     <string name="allergens_title">My allergens</string>
     <string name="allergens_onboarding_body">Do you have food allergies? Say them now, for example peanuts and milk, or say no.</string>
     <string name="allergens_body">Akshi warns you when a product contains these.</string>
@@ -57,7 +57,7 @@
     <string name="signed_in_as">Signed in as %1$s.</string>
     <string name="done_title">You\'re all set</string>
     <string name="done_body">Opening the scanner. Hold up a food package.</string>
-    <string name="scanner_description">Scanner. Tap to repeat, double tap for details, press and hold for the menu.</string>
+    <string name="scanner_description">Scanner. Tap to repeat, double tap for the menu, press and hold for details.</string>
     <string name="action_repeat">Repeat</string>
     <string name="action_details">More details</string>
     <string name="action_menu">Open menu</string>
@@ -113,7 +113,7 @@
     <string name="listen_writing">I am writing what you say</string>
     <string name="listen_heard">Pause when you are done</string>
     <string name="menu_spoken">Menu. Say favourites, allergens, profile or settings. Or say back.</string>
-    <string name="help_spoken">Point the camera at a food package. Akshi guides you, reads the product and warns about your allergens. Tap to repeat, double tap for details, press and hold for the menu.</string>
+    <string name="help_spoken">Point the camera at a food package. Akshi guides you, reads the product and warns about your allergens. Tap anywhere to answer, double tap for the menu, press and hold for details.</string>
     <string name="favourites_title">Favourites</string>
     <string name="favourites_body">Tap a product to hear it.</string>
     <string name="favourites_empty">No favourites yet. After a scan, say yes to save a product.</string>
@@ -232,4 +232,24 @@
     <string name="scan_paused">Okay. Say scan when you are ready, or say menu.</string>
     <string name="hint_scan_or_menu">Say scan or menu</string>
     <string name="product_also">%1$s.</string>
+    <string name="tap_continue">Tap anywhere on the screen to continue.</string>
+    <string name="tap_yes">Tap anywhere for yes. For no, just wait.</string>
+    <string name="tap_choose">Tap anywhere when you hear your choice.</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">Hindi</string>
+    <string name="lang_punjabi">Punjabi</string>
+    <string name="language_tap_prompt">Language. Which language do you want?</string>
+    <string name="allergens_tap_prompt">My allergens. Do you have any food allergies?</string>
+    <string name="allergens_pick">I\'ll read the allergens one by one.</string>
+    <string name="allergens_more_q">Added %1$s. Any other allergies?</string>
+    <string name="add_allergen">Add an allergen</string>
+    <string name="remove_allergen_q">Remove %1$s from your allergens?</string>
+    <string name="signin_tap_prompt">Sign in. Sign-in needs the internet; scanning always works offline.</string>
+    <string name="phone_type">Please type your phone number with the keyboard, then tap Continue.</string>
+    <string name="menu_tap_prompt">Menu.</string>
+    <string name="back_to_scanner">Back to the scanner</string>
+    <string name="favourites_tap_prompt">Favourites. %1$d saved. Tap on a product to hear it.</string>
+    <string name="settings_tap_prompt">Settings.</string>
+    <string name="turn_on_q">Turn %1$s on?</string>
+    <string name="sign_in_label">Sign in</string>
 </resources>
